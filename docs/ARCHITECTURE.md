@@ -25,7 +25,7 @@ All of this is in one class, [`Pipeline`](../app/src/main/java/com/gradeit/engin
 | `pages` | `LibraryActivity`, `Crash` | the clip list; error reports |
 | `settings` | `Prefs`, `SettingsActivity` | what is remembered |
 | `ui` | `Kit`, `Controls`, `ScopeView`, `Overlay` | theme, menus, dialogs; sliders, wheels, curves, warper; scopes; everything drawn over the picture |
-| `engine` | `Params`, `Grade`, `Pipeline`, `Stage`, `Gl`, `Egl`, `ScopeData`, `Auto`, `Tracking`, `Par` | the numbers of a node; a grade as data; the graphics passes; the live preview; helpers for OpenGL; scopes; automatic balance and matching; tracking |
+| `engine` | `Params`, `Grade`, `Pipeline`, `Stage`, `Gl`, `Egl`, `ScopeData`, `Auto`, `Looks`, `Tracking`, `Par` | the numbers of a node; a grade as data; the graphics passes; the live preview; helpers for OpenGL; scopes; automatic balance and matching; ready-made looks; tracking |
 | `colour` | `Transform`, `Luts` | log curves, colour spaces, tone curve; reading and writing LUTs |
 | `media` | `Clip`, `Media`, `Exporter`, `ExportService`, `Thumbs` | clips and the library; facts about files; writing files, sound and proxies; the queue in the background; small pictures |
 | `files` | `RawPhoto`, `Ljpg`, `Tiff`, `Output` | reading DNG; its compression; writing 16-bit TIFF; where files go |

@@ -127,7 +127,7 @@ class Stage(private val ctx: Context, private val l: Listener) {
     private fun draw() {
         val e = egl ?: return; val p = pipe ?: return; val f = source() ?: return; val s = win ?: return; val t0 = SystemClock.elapsedRealtimeNanos(); e.use(s); val (w, h) = workSize(f.w, f.h); val g = grade; val i = input; val k = look
         val src = p.input(f, i, w, h); val (pic, key) = if (k.bypass) src to null else p.nodes(src, g, i, f.ms, f.number, k.node)
-        p.finish(pic, src, key, i, k, 0, winW, winH, true); e.show(s)
+        p.finish(pic, src, key, i, k, 0, winW, winH, true, ref); e.show(s)
         val now = SystemClock.elapsedRealtime(); if (scopes && now - lastScope > (if (playing) 110 else 45)) { lastScope = now; scope(p, pic, i, f) } else if (scopes && !playing) { gl.removeCallbacks(late); gl.postDelayed(late, 60) }
         if (pic !== src) p.pool.give(pic); p.pool.give(key); p.pool.give(src); p.pool.trim(max(w, winW), max(h, winH))
         val ms = (SystemClock.elapsedRealtimeNanos() - t0) / 1e6f; if (quality == 0 && playing) adapt(ms); main.post { l.onSpeed(ms, w, h) }
@@ -149,6 +149,11 @@ class Stage(private val ctx: Context, private val l: Listener) {
 
     /** The graded picture as a bitmap at most [side] long, for thumbnails, stills and matching. */
     fun snapshot(side: Int, graded: Boolean = true, done: (Bitmap) -> Unit) = run { val p = pipe ?: return@run; val f = source() ?: return@run; if (win == null) egl!!.idle() else egl!!.use(win!!); val b = Shots.make(p, f, if (graded) grade else Grade(), input, side); main.post { done(b) } }
+    private var ref: Tex? = null
+    /** Picture of another clip to compare with, or null. */
+    fun reference(b: Bitmap?) = run { ready(); ref?.free(); ref = null; if (b != null) { val c = b.copy(Bitmap.Config.ARGB_8888, false); ref = Tex(c.width, c.height, GL_RGBA8, false).also { glBindTexture(GL_TEXTURE_2D, it.id); GLUtils.texSubImage2D(GL_TEXTURE_2D, 0, 0, 0, c) } }; draw() }
+    /** The present picture with another grade, small: for choosing looks and LUTs. */
+    fun small(g: Grade, side: Int, done: (Bitmap) -> Unit) { val my = stamp; run { val p = pipe ?: return@run; if (my != stamp) return@run; val f = source() ?: return@run; if (win == null) egl!!.idle() else egl!!.use(win!!); val b = Shots.make(p, f, g, input, side); main.post { done(b) } } }
     /** Runs something that needs the pipeline, on the graphics thread. */
     fun withPipe(f: (Pipeline) -> Unit) = run { val p = ready(); if (win == null) egl!!.idle() else egl!!.use(win!!); f(p) }
 

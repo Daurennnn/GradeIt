@@ -39,7 +39,7 @@ class EditorActivity : Activity(), Stage.Listener, Desk {
     }
     override fun onSaveInstanceState(o: Bundle) { super.onSaveInstanceState(o); o.putString("tool", tool.name); o.putInt("node", index); o.putLong("ms", posMs) }
     override fun onConfigurationChanged(c: Configuration) { super.onConfigurationChanged(c); stage.surfaceGone(); build() }
-    override fun onPause() { super.onPause(); if (stage.playing) stage.play(false); Library.save(this); if (ready) stage.snapshot(360) { Thumbs.save(this, clip, it) } }
+    override fun onPause() { super.onPause(); if (stage.playing) stage.play(false); Library.save(this); if (ready) stage.snapshot(720) { Thumbs.save(this, clip, it) } }
     override fun onDestroy() { super.onDestroy(); if (::stage.isInitialized) stage.close() }
     @Deprecated("Deprecated in Java") override fun onBackPressed() { if (picking != null) { endPick() } else @Suppress("DEPRECATION") super.onBackPressed() }
 
@@ -81,7 +81,7 @@ class EditorActivity : Activity(), Stage.Listener, Desk {
         over.onPick = { x, y, end -> stage.pick(x, y, index) { rgb -> if (end) { val f = picking; endPick(); f?.invoke(rgb, x, y) } } } }
     private var hold = false
     /** How the picture is shown now: view, comparison, magnified part. */
-    private fun look(): Look2 = Look2(viewKind, split, over0()?.split ?: .5f, crop = over0()?.view ?: floatArrayOf(0f, 0f, 1f, 1f), node = if (viewKind in 1..2) index else -1, bypass = hold)
+    private fun look(): Look2 = Look2(viewKind, split, over0()?.split ?: .5f, crop = over0()?.view ?: floatArrayOf(0f, 0f, 1f, 1f), node = if (viewKind in 1..2) index else -1, bypass = hold, ref = other)
     /** The overlay, or null while the screen is being built. */
     private fun over0() = if (::over.isInitialized) over else null
     /** While cropping, the whole picture is shown; otherwise the cropped one. */
@@ -155,7 +155,12 @@ class EditorActivity : Activity(), Stage.Listener, Desk {
     // ---------------- menus ----------------
 
     /** Menu for comparing and for the view aids. */
-    private fun compareMenu(v: View) = themedMenu(v, listOf(Mi("Before | after", split == 1) { split = if (split == 1) 0 else 1; again() }, Mi("Before above after", split == 2) { split = if (split == 2) 0 else 2; again() }, Mi("False colour", viewKind == 3, divider = true) { setView(if (viewKind == 3) 0 else 3) }, Mi("Clipping warning", viewKind == 4) { setView(if (viewKind == 4) 0 else 4) }, Mi("Scopes", prefs.scopesOn, divider = true) { prefs.scopesOn = !prefs.scopesOn; scope.visibility = if (prefs.scopesOn) View.VISIBLE else View.GONE }), "View  ·  hold the picture: before")
+    private fun compareMenu(v: View) = themedMenu(v, listOf(Mi("Before | after", split == 1 && !other) { split = if (split == 1 && !other) 0 else 1; other = false; again() }, Mi("Before above after", split == 2) { split = if (split == 2) 0 else 2; other = false; again() }, Mi("Another clip | this one", other) { if (other) { other = false; split = 0; again() } else refMenu(v) }, Mi("False colour", viewKind == 3, divider = true) { setView(if (viewKind == 3) 0 else 3) }, Mi("Clipping warning", viewKind == 4) { setView(if (viewKind == 4) 0 else 4) }, Mi("Scopes", prefs.scopesOn, divider = true) { prefs.scopesOn = !prefs.scopesOn; scope.visibility = if (prefs.scopesOn) View.VISIBLE else View.GONE }), "View  ·  hold the picture: before")
+    /** The left side shows another clip. */
+    private var other = false
+    /** Chooses the clip to compare with. */
+    private fun refMenu(v: View) { val l = Library.all(this).filter { it !== clip }.take(20); if (l.isEmpty()) { pill("There is no other clip"); return }; fun use(b: android.graphics.Bitmap) { stage.reference(b); other = true; split = 1; again() }
+        themedMenu(v, l.map { o -> Mi(o.name.take(34)) { Thumbs.get(this, o) { b -> b?.let { x -> runOnUiThread { use(x) } } }?.let { use(it) } } }, "Compare with") }
     /** Menu of a scope. */
     private fun scopeMenu(v: View, i: Int) { val k = scope.kinds; fun set(l: List<Scope>) { prefs.scopes = l.joinToString(",") { it.ordinal.toString() }; scope.kinds = l }
         themedMenu(v, Scope.values().map { s -> Mi(s.label, k[i] == s) { set(k.toMutableList().also { it[i] = s }); pill(s.hint) } } + listOfNotNull(if (k[i] == Scope.VECTOR) Mi(if (scope.zoom) "Vectorscope: normal size" else "Vectorscope: 2× closer", divider = true) { prefs.vectorZoom = !prefs.vectorZoom; scope.zoom = prefs.vectorZoom } else null, if (k.size < 4) Mi("Add a scope", divider = true) { set(k + (Scope.values().firstOrNull { it !in k } ?: Scope.WAVE)) } else null, if (k.size > 1) Mi("Remove this one") { set(k.filterIndexed { j, _ -> j != i }) } else null, Mi("Larger / smaller") { val p = scope.layoutParams; p.height = if (p.height > dp(120f)) dp(88f).toInt() else dp(190f).toInt(); scope.layoutParams = p })) }

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3
+
+- LUTs and saved looks are shown as small pictures of your own clip
+- Eight ready-made looks, made of ordinary controls, so you can see and change everything (Looks)
+- Compare with another clip side by side: ◧ → Another clip | this one
+- The export window hides what a LUT doesn't need, and sizes larger than the clip
+
 ## 0.2
 
 - Auto now finds the right black and white for log clips that are transformed last, instead of burning them out

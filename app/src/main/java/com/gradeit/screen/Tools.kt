@@ -23,7 +23,7 @@ enum class Tool(val label: String, val help: String) {
     NODE("Node", "How this node joins the ones before it, and how strongly it counts.\n\nSerial works on the result before it. Parallel gets the same picture as the node before; both changes are added. Layer lies on top with a blend mode. Outside works on what the node before has not selected."),
     INPUT("Input", "What the clip was recorded as, and what the result is made for.\n\nLog footage looks grey until it is transformed. Transform last: you grade the log picture and it is made normal at the end, as colourists do. Transform first: you grade a normal picture, which suits LUTs.\n\nExposure here works on the light itself, like in the camera."),
     CROP("Crop", "Shape, turning, mirroring and straightening. Drag the corners and edges in the picture."),
-    STILLS("Stills", "Save a grade as a look and use it on other clips. Versions: several grades for the same clip, switched here. Everything stays changeable.")
+    STILLS("Looks", "Save a grade as a look and use it on other clips, or start with a ready-made one: it is added as an ordinary node that you can open and change. Versions: several grades for the same clip, switched here. Everything stays changeable.")
 }
 
 /** What the panels need from the editor. */
@@ -53,6 +53,13 @@ class Panels(private val d: Desk) {
     private fun button(t: String, on: Boolean = false, f: (View) -> Unit) = TextView(c).apply { text = t; textSize = 12.5f; gravity = Gravity.CENTER; maxLines = 1; setTextColor(if (on) Theme.accent else Color.WHITE); setPadding(px(11f), px(8f), px(11f), px(8f)); background = android.graphics.drawable.GradientDrawable().apply { setColor(Theme.surface2); cornerRadius = Theme.r(c.dp(10f)); if (on) setStroke(px(1.2f), Theme.accent) }; setOnClickListener { f(it) }; squishy() }
     /** Several views side by side; can be scrolled when they don't fit. */
     private fun row(vararg v: View, even: Boolean = false, top: Float = 6f) { val l = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL }; v.forEachIndexed { i, x -> l.addView(x, LinearLayout.LayoutParams(if (even) 0 else -2, -2, if (even) 1f else 0f).apply { if (i > 0) leftMargin = px(6f) }) }; if (even) add(l, top = top) else add(HorizontalScrollView(c).apply { isHorizontalScrollBarEnabled = false; addView(l) }, top = top) }
+    /** One small picture of the row: name, chosen or not, and the grade it shows. */
+    private class Tile(val name: String, val on: Boolean, val grade: Grade)
+    /** A row of small pictures: this clip with different grades. */
+    private fun tiles(l: List<Tile>, tap: (Int, View) -> Unit, hold: ((Int) -> Unit)? = null) { if (l.isEmpty()) return; val r = LinearLayout(c); l.forEachIndexed { i, t -> val im = ImageView(c).apply { scaleType = ImageView.ScaleType.CENTER_CROP; setBackgroundColor(Theme.surface2); if (t.on) { val p = px(2f); setPadding(p, p, p, p); setBackgroundColor(Theme.accent) } }
+            val cell = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; addView(im, LinearLayout.LayoutParams(px(96f), px(68f))); addView(TextView(c).apply { text = t.name; textSize = 11.5f; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END; gravity = Gravity.CENTER; setTextColor(if (t.on) Theme.accent else Color.WHITE); setPadding(0, px(4f), 0, 0) }, LinearLayout.LayoutParams(px(96f), -2)); setOnClickListener { tap(i, it) }; if (hold != null) setOnLongClickListener { hold(i); true }; squishy() }
+            r.addView(cell, LinearLayout.LayoutParams(-2, -2).apply { rightMargin = px(8f) }); if (i < 60) d.stage.small(t.grade, 200) { im.setImageBitmap(it) } }
+        add(HorizontalScrollView(c).apply { isHorizontalScrollBarEnabled = false; addView(r) }, top = 6f) }
     /** Small explaining text. */
     private fun note(t: String) = add(TextView(c).apply { text = t; textSize = 11.5f; setTextColor(0xFF8E8E8E.toInt()) }, top = 6f)
     /** Small heading. */
@@ -152,7 +159,7 @@ class Panels(private val d: Desk) {
     private fun effects() { slide(P.GRAIN); slide(P.GRAIN_SIZE); slide(P.HALATION); slide(P.GLOW); slide(P.VIG); slide(P.VIG_SIZE); slide(P.VIG_SOFT); slide(P.DEHAZE); slide(P.FRINGE); row(button("Reset") { reset("Effects", P.GRAIN, P.DEHAZE) }) }
     /** Panel of the LUTs. */
     private fun lut() { val n = d.node; row(button("+ Add LUT") { d.addLut() }, button("None", n.lut.isEmpty()) { n.lut = ""; d.touch(); d.done(); d.again() }); if (n.lut.isNotEmpty()) slide(P.LUT_MIX); val l = Luts.names(c); if (l.isEmpty()) note("No LUTs yet. Add .cube, .3dl or HaldCLUT files; you can pick several at once.")
-        for (x in l) add(TextView(c).apply { text = x; textSize = 14f; setTextColor(if (n.lut == x) Theme.accent else Color.WHITE); setPadding(px(4f), px(11f), px(4f), px(11f)); setOnClickListener { n.lut = x; d.touch(); d.done(); d.again() }; setOnLongClickListener { themedDialog(c, "Delete “$x”?", "Nodes that use it lose its effect.", ok = "Delete", danger = true) { Luts.delete(c, x); if (n.lut == x) n.lut = ""; d.touch(); d.again() }; true } }) }
+        tiles(l.map { x -> Tile(x, n.lut == x, d.clip.grade.copy().also { g -> g.nodes[d.index].lut = x }) }, { i, _ -> n.lut = l[i]; d.touch(); d.done(); d.again() }) { i -> val x = l[i]; themedDialog(c, "Delete “$x”?", "Nodes that use it lose its effect.", ok = "Delete", danger = true) { Luts.delete(c, x); if (n.lut == x) n.lut = ""; d.touch(); d.again() } } }
     /** Panel for how a node joins the others. */
     private fun node() { val n = d.node; val first = d.index == 0; head("Joins the nodes before as"); row(*Join.values().map { j -> button(j.label, n.join == j) { if (first && j != Join.SERIAL) c.pill("The first node is always serial") else { n.join = j; d.touch(); d.done(); d.again() } } }.toTypedArray()); note(n.join.hint)
         if (n.join == Join.LAYER) { head("Blend mode"); row(*Mix.values().map { m -> button(m.label, n.mix == m) { n.mix = m; d.touch(); d.done(); d.again() } }.toTypedArray()) }; head("Strength"); slide(P.KEY_GAIN, "Key output")
@@ -177,5 +184,13 @@ class Panels(private val d: Desk) {
     /** Panel of versions and saved looks. */
     private fun stills() { val k = d.clip; head("Versions of this clip"); row(*(k.versions.indices.map { i -> button("${i + 1}", i == k.use) { k.use = i; d.touch(); d.done(); d.again() } } + button("+ New from this") { k.versions.add(k.use + 1, k.grade.copy()); k.use++; d.touch(); d.done(); d.again() } + button("Delete version") { if (k.versions.size > 1) { k.versions.removeAt(k.use); k.use = k.use.coerceAtMost(k.versions.size - 1); d.touch(); d.done(); d.again() } else c.pill("This is the only version") }).toTypedArray())
         head("Saved looks"); row(button("Save this grade") { val e = themedEdit(c, "", "Name"); themedDialog(c, "Save the look", "All nodes, without tracked paths and keyframes.", e, "Save") { val g = k.grade.copy(); g.nodes.forEach { n -> n.keys.clear(); n.wins.forEach { it.track.clear() } }; Library.put(c, e.text.toString().trim().ifEmpty { "Look ${Library.stills(c).size + 1}" }.take(30), g); d.again() } }); val l = Library.stills(c); if (l.isEmpty()) note("Nothing saved yet.")
-        for (s in l) add(TextView(c).apply { text = s.name + "   ·  ${s.grade.nodes.size} node" + if (s.grade.nodes.size == 1) "" else "s"; textSize = 14f; setTextColor(Color.WHITE); setPadding(px(4f), px(11f), px(4f), px(11f)); setOnClickListener { v -> themedMenu(v, listOf(Mi("Replace this grade") { k.grade = s.grade.copy(); d.touch(); d.done(); d.again() }, Mi("Add its nodes at the end") { k.grade.nodes.addAll(s.grade.copy().nodes); d.touch(); d.done(); d.again() }, Mi("Delete look", divider = true) { Library.put(c, s.name, null); d.again() })) } }) }
+        tiles(l.map { s -> Tile(s.name, false, s.grade) }, { i, v -> val s = l[i]; themedMenu(v, listOf(Mi("Replace this grade") { k.grade = s.grade.copy(); d.touch(); d.done(); d.again() }, Mi("Add its nodes at the end") { k.grade.nodes.addAll(s.grade.copy().nodes); d.touch(); d.done(); d.again() }, Mi("Delete look", divider = true) { Library.put(c, s.name, null); d.again() })) })
+        // One ready-made look at a time: another one takes its place, a second tap removes it.
+        val at = k.grade.nodes.indexOfLast { n -> Looks.ALL.any { it.name == n.name } }
+        /** The grade with look [q]. */
+        fun with(g: Grade, q: Node): Grade { if (at >= 0) g.nodes[at] = q.copy() else g.nodes.add(q.copy())
+            return g }
+        head("Ready-made: added as a new node"); tiles(Looks.ALL.map { q -> Tile(q.name, at >= 0 && k.grade.nodes[at].name == q.name, with(k.grade.copy(), q)) }, { i, _ -> val g = k.grade; val q = Looks.ALL[i]
+            if (at >= 0 && g.nodes[at].name == q.name) { if (g.nodes.size > 1) g.nodes.removeAt(at) else g.nodes[at] = Node(); g.nodes[0].join = Join.SERIAL } else if (at < 0 && g.nodes.size >= 16) c.pill("16 nodes at most") else with(g, q)
+            d.touch(); d.done(); d.again() }) }
 }

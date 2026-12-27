@@ -7,9 +7,9 @@
 Colour grading for **video, photos and RAW** on Android, with the tools of a professional colour page: nodes, wheels, curves, scopes, qualifiers, tracked windows.
 Under 1 MB, no ads, no internet permission.
 
-| | | |
-|---|---|---|
-| ![Wheels](docs/images/wheels.png) | ![Selection by colour and place](docs/images/selection.png) | ![Colour warper](docs/images/warper.png) |
+| | | | |
+|---|---|---|---|
+| ![Wheels](docs/images/wheels.png) | ![Selection by colour and place](docs/images/selection.png) | ![Colour warper](docs/images/warper.png) | ![Ready-made looks](docs/images/looks.png) |
 
 ## What it does
 
@@ -17,7 +17,7 @@ Under 1 MB, no ads, no internet permission.
 - **Primaries**: lift, gamma, gain and offset as wheels or bars, log wheels, HDR wheels with six ranges, automatic balance, white point
 - **Curves**: luma, red, green, blue, and hue, luminance and saturation against each other; colour warper; RGB mixer
 - **Selections**: qualifier by colour, windows by place (circle, rectangle, gradient, polygon, curve), tracking through a video, keyframes
-- **Nodes**: serial, parallel, layer with blend modes, outside; copy, paste, versions, saved looks, matching one clip to another
+- **Nodes**: serial, parallel, layer with blend modes, outside; copy, paste, versions, saved and ready-made looks, matching one clip to another
 - **Scopes**: waveform, RGB waveform, RGB and YCbCr parade, vectorscope, histogram, CIE chart; false colour and clipping warning
 - **Reads log**: Apple Log, O-Log, Mi-Log, S-Log3, V-Log, Canon Log, N-Log, F-Log, D-Log, LogC, HLG, HDR10 and more; Samsung Log with Samsung's free LUT
 - **Noise reduction, sharpening, grain, halation, glow, vignette, dehaze**, and your own LUTs (`.cube`, `.3dl`, HaldCLUT)
@@ -37,7 +37,7 @@ Download the newest APK from the [`apk`](apk) folder, or build it yourself. Then
 Any of these:
 
     ./gradlew :app:assembleRelease                     # needs a JDK 17 and the Android SDK
-    VERSION_CODE=2 VERSION_NAME=0.2 ./build.sh          # without Gradle; also needs kotlinc 2.1.21
+    VERSION_CODE=3 VERSION_NAME=0.3 ./build.sh          # without Gradle; also needs kotlinc 2.1.21
 
 or open the folder in Android Studio. `build.sh` finds the tools through `ANDROID_HOME` and `KOTLIN_HOME`.
 

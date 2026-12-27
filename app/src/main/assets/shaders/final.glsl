@@ -16,11 +16,14 @@ vec3 falseColour(float y) {
     if (y < 0.46) return vec3(0.2, 0.75, 0.25); if (y < 0.52) return vec3(y); if (y < 0.60) return vec3(1.0, 0.6, 0.7); if (y < 0.85) return vec3(y);
     if (y < 0.95) return vec3(1.0, 0.95, 0.35); if (y < 0.99) return vec3(1.0, 0.5, 0.0); return vec3(1.0, 0.1, 0.1);
 }
+uniform int uRef;                           // the left side is a picture of another clip, already finished
+uniform vec2 uRefFit;                       // fits it into this picture's shape
 void main() {
     vec2 v = uFlip == 1 ? vec2(uv.x, 1.0 - uv.y) : uv; vec2 p = uCrop.xy + v * uCrop.zw; float s = uSplit == 1 ? v.x : v.y; bool before = uSplit > 0 && s < uAt;
     vec4 c4 = before ? texture(uBefore, p) : texture(uIn, p); vec3 c = c4.rgb;
-    if (uHasLut == 1) { float n = float(textureSize(uLut, 0).x); c = texture(uLut, (clamp(c, 0.0, 1.0) * (n - 1.0) + 0.5) / n).rgb; }
-    if (uCst == 1) c = cst(c);
+    bool other = before && uRef == 1; if (other) c = texture(uBefore, (v - 0.5) * uRefFit + 0.5).rgb;
+    if (uHasLut == 1 && !other) { float n = float(textureSize(uLut, 0).x); c = texture(uLut, (clamp(c, 0.0, 1.0) * (n - 1.0) + 0.5) / n).rgb; }
+    if (uCst == 1 && !other) c = cst(c);
     float y = dot(c, vec3(0.2126, 0.7152, 0.0722)); vec3 raw = c;
     if (uView == 1) c = mix(vec3(y * 0.35 + 0.18), c, texture(uKey, p).r);
     if (uView == 2) c = vec3(texture(uKey, p).r);

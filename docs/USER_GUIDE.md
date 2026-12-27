@@ -37,7 +37,7 @@ Held sideways, the picture is on the left and the controls on the right.
 **Sliders**: drag; double tap = back to the start; hold = type a number; move your finger far above or below the line while dragging = ten times finer.
 **Wheels**: the ball tints, the dial below makes darker or brighter. Both move slowly and relative to your finger, so you don't have to hit the ball.
 
-**◧ Compare and view**: before | after with a movable line, before above after, false colour, clipping warning, scopes on or off.
+**◧ Compare and view**: before | after with a movable line, before above after, another clip beside this one, false colour, clipping warning, scopes on or off.
 
 | False colour | Brightness of the finished picture |
 |---|---|
@@ -89,11 +89,11 @@ What the clip was recorded as, and what the result is made for. HDR videos (HLG,
 | **Windows** | Up to eight per node: circle, rectangle, gradient, polygon, curve. Softness, opacity, invert, subtract, track |
 | **Blur** | Blur, sharpen, mist; luma and chroma noise reduction |
 | **Effects** | Film grain, halation, glow, vignette, colour fringing, dehaze |
-| **LUT** | Your own `.cube`, `.3dl` and HaldCLUT files, with strength. Hold one to delete it |
+| **LUT** | Your own `.cube`, `.3dl` and HaldCLUT files, shown on your clip, with strength. Hold one to delete it |
 | **Node** | How the node joins the others, blend mode, strength, name, reset |
 | **Input** | See above |
 | **Crop** | Shape, turning, mirroring, straightening |
-| **Stills** | Versions of the clip, saved looks |
+| **Looks** | Versions of the clip, saved looks, and eight ready-made looks. A look is added as ordinary nodes, so you can see how it is made and change it |
 
 **Qualifier and windows** select where the node works. If both are used, only what both select is changed. *Show selection* turns the rest grey, a second tap shows it in black and white.
 

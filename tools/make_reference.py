@@ -7,7 +7,7 @@ SRC = "app/src/main/java/com/gradeit"; OUT = "docs/REFERENCE.md"
 # The folders below SRC, in reading order.
 GROUPS = [("Screens (screen/, pages/, settings/)", "EditorActivity Tools ExportSheet LibraryActivity SettingsActivity Prefs Crash"),
           ("Building blocks of the screens (ui/)", "Kit Controls ScopeView Overlay"),
-          ("Grading engine (engine/)", "Params Grade Pipeline Stage Gl Egl ScopeData Auto Tracking Par"),
+          ("Grading engine (engine/)", "Params Grade Pipeline Stage Gl Egl ScopeData Auto Looks Tracking Par"),
           ("Colour (colour/)", "Transform Luts"), ("Clips and exports (media/)", "Clip Media Exporter ExportService Thumbs"),
           ("Files (files/)", "RawPhoto Ljpg Tiff Output")]
 DECL = re.compile(r"^(\s*)((?:(?:private|internal|override|inline|enum|data|abstract|open|sealed|protected|lateinit|const|@\w+(?:\([^)]*\))?)\s+)*)(class|object|interface|fun)\s+(?:<[^>]*>\s*)?([\w.<>]+)(.*)")

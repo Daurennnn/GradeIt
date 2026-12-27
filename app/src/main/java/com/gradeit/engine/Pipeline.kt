@@ -22,7 +22,7 @@ import kotlin.math.roundToInt
 class Frame(val tex: Int, val external: Boolean, val matrix: FloatArray, val w: Int, val h: Int, /** Time in the clip, for keyframes and tracked windows. */ val ms: Long = 0, val number: Int = 0)
 
 /** What to show besides the finished picture. */
-class Look2(val view: Int = 0, val split: Int = 0, val at: Float = .5f, val dither: Float = 1f / 255, val crop: FloatArray = floatArrayOf(0f, 0f, 1f, 1f), val node: Int = -1, /** Without any grade, only with the input transform */ val bypass: Boolean = false)
+class Look2(val view: Int = 0, val split: Int = 0, val at: Float = .5f, val dither: Float = 1f / 255, val crop: FloatArray = floatArrayOf(0f, 0f, 1f, 1f), val node: Int = -1, /** Without any grade, only with the input transform */ val bypass: Boolean = false, /** Compare with the picture of another clip instead of the ungraded one */ val ref: Boolean = false)
 
 /**
  * Turns a photo or video frame into the graded picture on the graphics chip. The preview, video export, photo export and LUT export all use this one
@@ -170,8 +170,10 @@ class Pipeline(private val ctx: Context) {
     }
 
     /** Draws the finished picture into the target that is bound as [fbo]. */
-    fun finish(pic: Tex, before: Tex?, key: Tex?, i: Input, look: Look2, fbo: Int, w: Int, h: Int, flip: Boolean) {
-        val p = prog("final"); p.use(); p.tex("uIn", 0, pic.id); p.tex("uBefore", 1, (before ?: pic).id); p.tex("uKey", 2, key?.id ?: blank())
+    fun finish(pic: Tex, before: Tex?, key: Tex?, i: Input, look: Look2, fbo: Int, w: Int, h: Int, flip: Boolean, ref: Tex? = null) {
+        val p = prog("final"); p.use(); val other = look.ref && ref != null; p.i("uRef", if (other) 1 else 0)
+        if (other) { val a = ref!!.w / ref.h.toFloat(); val b = pic.w / pic.h.toFloat(); p.f("uRefFit", if (a > b) b / a else 1f, if (a > b) 1f else a / b) }
+        p.tex("uIn", 0, pic.id); p.tex("uBefore", 1, (if (other) ref!! else before ?: pic).id); p.tex("uKey", 2, key?.id ?: blank())
         val last = i.source == Source.RAW && !i.first || !i.first && i.source.flat; val l = if (last) lut(i.lut) else 0; p.tex("uLut", 3, if (l != 0) l else blankLut(), GL_TEXTURE_3D); p.i("uHasLut", if (l != 0) 1 else 0)
         val e = if (i.source == Source.RAW) 1.0 else 2.0.pow(i.exposure.toDouble()); p.i("uCst", 0)
         if (last && l == 0 && i.source != Source.SAMSUNG_LOG) { p.i("uCst", 1); cst(p, if (i.source == Source.RAW) Cst(Curve.DI, i.target.curve, Gamut.REC2020.to(i.target.gamut), if (!i.tone) 0 else when (i.target) { Target.HLG -> 2; Target.PQ -> 3; else -> 1 }) else Cst.of(i.source, i.target, e, i.tone)) }
