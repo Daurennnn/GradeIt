@@ -1,0 +1,19 @@
+name: Something doesn't work
+description: A crash, wrong colours, a button that does nothing …
+labels: [bug]
+body:
+  - type: input
+    id: phone
+    attributes: { label: Phone and Android version, placeholder: "Galaxy S25 Ultra, Android 16" }
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes: { label: App version, description: "At the bottom of the settings", placeholder: "0.1" }
+    validations: { required: true }
+  - type: textarea
+    id: what
+    attributes: { label: "What happened, and what did you expect?", description: "Which kind of file: size, codec, 8 or 10 bits, log format, phone or camera? Which tool? Does it happen every time?" }
+    validations: { required: true }
+  - type: textarea
+    id: report
+    attributes: { label: Report, description: "Settings > Error log. Paste the newest one here. It contains app version, phone model and the place in the code, no pictures and no location.", render: text }

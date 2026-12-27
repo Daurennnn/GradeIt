@@ -1,0 +1,182 @@
+# User guide
+
+[Install](#install) · [First steps](#first-steps) · [The screen](#the-screen) · [Input](#input) · [Tools](#tools) · [Nodes](#nodes) · [Scopes](#scopes) · [Video](#video) · [Many clips](#many-clips) · [Export](#export) · [Settings](#settings) · [Recipes](#recipes) · [When something is wrong](#when-something-is-wrong)
+
+## Install
+
+1. On the phone, open the [`apk`](../apk) folder, tap the newest file, then **Download raw file** (the arrow pointing down).
+2. Open it. Android asks once whether the browser may install apps.
+
+Needs Android 10 or later. The app has no internet permission. Updates install over the old version and keep your grades.
+
+## First steps
+
+1. **+ Add** and choose videos, photos or DNG files. Or use *Share* or *Open with* in your gallery and choose **Grade it**.
+2. Open **Input** if the clip was recorded in log or HDR, and say in which format. The flat picture turns normal.
+3. **Wheels → Auto**, or set black with *Lift*, white with *Gain* and the middle with *Gamma*, looking at the waveform.
+4. Add a node with **+** for the look, and more for details such as the sky or a face.
+5. **Export**.
+
+Hold the picture to see it before the grade. Everything can be undone. Your files stay as they are.
+
+> Adding with **+** keeps a link to the file: don't move or delete it. Files that arrive through *Share* are copied into the app, because Android gives no lasting access to them.
+
+## The screen
+
+From top to bottom:
+
+- **Bar**: back, undo, redo, **◧** compare and view, **⋮** more, Export.
+- **Picture**: pinch to magnify, drag to move, double tap to fit. Hold: before the grade.
+- **Time line** (videos): play, position, in and out points. Tap the time for single frames, in and out points and keyframes.
+- **Scopes**: tap one to change it, add up to four, make them larger or remove them.
+- **Nodes**: tap to select, hold for more, **+** to add.
+- **Tools**: swipe sideways. Tap the open tool a second time for its explanation.
+
+Held sideways, the picture is on the left and the controls on the right.
+
+**Sliders**: drag; double tap = back to the start; hold = type a number; move your finger far above or below the line while dragging = ten times finer.
+**Wheels**: the ball tints, the dial below makes darker or brighter. Both move slowly and relative to your finger, so you don't have to hit the ball.
+
+**◧ Compare and view**: before | after with a movable line, before above after, false colour, clipping warning, scopes on or off.
+
+| False colour | Brightness of the finished picture |
+|---|---|
+| purple | crushed black, below 2 % |
+| blue | very dark, up to 10 % |
+| green | middle grey, 38 to 46 % |
+| pink | light skin, 52 to 60 % |
+| yellow | bright, from 85 % |
+| orange | almost white, from 95 % |
+| red | clipped |
+| grey | everything in between |
+
+## Input
+
+What the clip was recorded as, and what the result is made for. HDR videos (HLG, HDR10), Display P3 photos and RAW files are recognised. **Log usually isn't**: the file doesn't say so, you have to. (A file name with *applelog*, *slog3*, *vlog*, *olog* or *milog* in it is enough.)
+
+| Recorded as | Phones and cameras |
+|---|---|
+| Apple Log, Apple Log 2 | iPhone 15 Pro and later |
+| Samsung Log | Galaxy S25, S26 and others. Needs Samsung's LUT, see below |
+| O-Log, O-Log2 | OPPO, OnePlus |
+| Mi-Log | Xiaomi |
+| HLG, HDR10 | most phones, when "HDR" video is on |
+| S-Log3, V-Log, Canon Log 2 and 3, N-Log, F-Log, F-Log2, D-Log, LogC3, LogC4, Log3G10, Blackmagic Film Gen 5, DaVinci Intermediate | cameras, drones |
+
+**Samsung Log.** Samsung publishes no formula that this app may use, but gives away the right LUT: open `developer.samsung.com/mobile/samsung-log-video.html` in a browser, download *Samsung Log to Rec709 3DLUT*, and add the `.cube` file in **Input**. The app then uses it for every clip marked as Samsung Log.
+
+**Transform last or first?**
+- *Last* (the usual way): you grade the log picture, and it becomes normal after the last node. Highlights that look white can still be brought back.
+- *First*: you grade a normal picture. Choose it for creative LUTs that expect a normal picture.
+
+**Tone curve** fits the large range of log and RAW into a normal screen, with soft highlights. Off: exact brightness, but bright parts clip early.
+
+**Made for**: Rec.709 for videos, sRGB for photos, Display P3 for phone screens with strong colours, HLG or PQ for HDR videos. The preview can't show HDR; judge it with the scopes and on an HDR screen.
+
+**Exposure** changes the light itself, in stops, like in the camera.
+
+## Tools
+
+| Tool | What it does |
+|---|---|
+| **Wheels** | Lift, gamma, gain, offset, as wheels or bars. Exposure, contrast and pivot, temperature, tint, saturation, colour boost (strengthens only weak colours), shadows, highlights, midtone detail, hue, keep brightness. *Auto* sets black, white and a neutral middle, *White point* makes a grey or white thing neutral |
+| **Log** | Shadow, midtone and highlight wheels that touch only their own range; the borders can be moved |
+| **HDR** | Six ranges from black to specular, in stops from middle grey, each with exposure, colour and saturation |
+| **Curves** | Luma, red, green, blue; hue vs hue, saturation and luminance; luminance vs saturation; saturation vs saturation and luminance. *Mark a colour* puts points around a colour you tap. Soft clip |
+| **Warper** | A net over all colours: pull a handle, and the colours around it follow. The white dots are the colours of your picture |
+| **Mixer** | Builds each output colour from the three input colours; black and white with a chosen mix |
+| **Qualifier** | Selects by hue, saturation and luminance. Pick, add, take away; clean black and white, blur; ready-made skin and sky |
+| **Windows** | Up to eight per node: circle, rectangle, gradient, polygon, curve. Softness, opacity, invert, subtract, track |
+| **Blur** | Blur, sharpen, mist; luma and chroma noise reduction |
+| **Effects** | Film grain, halation, glow, vignette, colour fringing, dehaze |
+| **LUT** | Your own `.cube`, `.3dl` and HaldCLUT files, with strength. Hold one to delete it |
+| **Node** | How the node joins the others, blend mode, strength, name, reset |
+| **Input** | See above |
+| **Crop** | Shape, turning, mirroring, straightening |
+| **Stills** | Versions of the clip, saved looks |
+
+**Qualifier and windows** select where the node works. If both are used, only what both select is changed. *Show selection* turns the rest grey, a second tap shows it in black and white.
+
+## Nodes
+
+A node is one step of the work, like a layer with a task. They run from left to right.
+
+| Joins as | Use it for |
+|---|---|
+| → **Serial** | most things: works on the result of the node before |
+| ∥ **Parallel** | two corrections that shouldn't influence each other: both changes are added |
+| ▤ **Layer** | effects with a blend mode, e.g. a copy in *Soft light* |
+| ◌ **Outside** | everything the node before has *not* selected |
+
+Hold a node to switch it off, copy, paste (also into other clips), duplicate, move or delete it. A dot shows that it does something.
+
+A good order: 1 correction · 2 look · 3 and more: sky, skin, windows · last: grain, vignette.
+
+## Scopes
+
+The eye gets used to a wrong picture within seconds. Scopes don't.
+
+- **Waveform**: brightness from left to right as in the picture. Black should come near 0, white near 100, without a flat line at either end.
+- **Waveform RGB**: the three colours on top of each other; white where they agree.
+- **Parade RGB**: the three side by side. A grey thing has the same height in all three. This is the best scope for white balance.
+- **Parade Y CB CR**: brightness and the two colour differences.
+- **Vectorscope**: only colour. Direction = hue, distance = strength. The boxes mark pure colours at 75 %; skin of every tone lies near the diagonal line.
+- **Histogram**: how much of the picture has each brightness.
+- **CIE chromaticity**: which real colours there are, with the triangles of Rec.709 and Rec.2020.
+
+## Video
+
+**Keyframes.** The diamond at the end of a slider sets one. Move to another moment and change the value: the app changes it evenly in between. Wheels follow the same rule once one of their values has a keyframe. A yellow mark in the time line shows each keyframe.
+
+**Tracking.** Put a window around something with visible structure, tap **Track forward**. It follows position, size and turning. If the thing leaves the picture or is covered, the track ends there; go to where it is visible again and track on from there, or backwards.
+
+**Proxies.** 4K and 8K are hard work while scrubbing. **⋮ → Make a proxy** creates a small stand-in, only for looking; exports always use the original. In the settings the app can do it by itself for large videos.
+
+**Preview quality** (⋮) is automatic: only when a video plays too slowly, it is calculated smaller.
+
+## Many clips
+
+Hold a clip in the list to select several: export them together, make proxies, or give all of them the same grade (first **⋮ → Copy the whole grade** in the clip that has it).
+**⋮ → Match another clip** brings colours and brightness near those of another clip.
+
+## Export
+
+| | |
+|---|---|
+| **Video** | H.264 plays everywhere. H.265 is smaller. H.265 10-bit keeps skies smooth and is needed for HDR. AV1 is the smallest, if your phone can write it |
+| **Photo** | JPEG, PNG, TIFF with 16 bits for further editing, WebP |
+| **LUT** | the whole grade as a `.cube` file for other programs, without windows, blur and effects, which can't be part of a LUT |
+| **Size, frames per second, quality** | original or smaller; quality as a level or in Mbit/s |
+| **Folder** | the gallery folders *Movies* and *Pictures*, or any folder you choose, also on a memory card or in a cloud app |
+
+Exports go on when you leave the app; the notification shows the progress. Sound is copied unchanged where possible. One frame of a video: **⋮ → Save this frame as a photo**.
+
+## Settings
+
+Preview quality, use of proxies, their size and automatic making, deleting them · output folder, keeping photo details · theme colour, corners, vibration · help for every tool · error log · what your phone can encode.
+
+## Recipes
+
+**Log video, natural.** Input → your format. Wheels → Auto. Contrast 110, saturation 105. Check skin on the vectorscope.
+
+**Teal and orange.** New node → Log: shadows a little towards blue-green, highlights towards orange. Then a node with Qualifier → *Skin* → Invert, so the skin stays out.
+
+**Deeper sky.** New node → Qualifier → *Sky* or pick it, show the selection, clean black until the ground is black, blur 10. Then Wheels: gain down, saturation up.
+
+**Attention to a face.** New node → Windows → circle, very soft → track. Gain a little up. Add an *Outside* node: gain a little down.
+
+**Black and white.** Mixer → Black and white. More red: bright skin, dark sky.
+
+**Film.** Last node → Effects: grain 25, halation 20, vignette −15. Before it, a node with your film LUT at 60 %.
+
+## When something is wrong
+
+| | |
+|---|---|
+| The video is grey and flat | it was recorded in log: Input → Recorded as |
+| "This phone can't play this video" | often 10-bit or 4:2:2 material. Try an export from the camera's own app |
+| Preview stutters | ⋮ → Make a proxy, or Preview quality → Half. Noise reduction and blur cost most |
+| "File not found" | the original was moved or deleted; add it again |
+| The export failed | tap *failed* for the reason. Try H.264 or a smaller size |
+| Stripes in the sky | H.265 10-bit; for 8-bit files a little film grain hides them |
+| Anything else | Settings → Error log → share it in an [issue](https://github.com/Daurennnn/GradeIt/issues/new/choose) |
