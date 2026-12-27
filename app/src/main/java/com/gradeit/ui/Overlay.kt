@@ -18,6 +18,7 @@ import kotlin.math.sin
  * one finger still shows the picture without the grade.
  */
 class Overlay(ctx: Context) : View(ctx) {
+    /** What touching the picture does. */
     enum class Mode { VIEW, WINDOW, DRAW, PICK, CROP, SPLIT }
     var mode = Mode.VIEW; set(v) { field = v; sub = 0; invalidate() }
     /** Part of the picture that is visible: x, y, w, h. */
@@ -28,6 +29,7 @@ class Overlay(ctx: Context) : View(ctx) {
     var geo: Geo? = null; /** Shape for the crop, 0 = free */ var ratio = 0f; var split = .5f; var vertical = false; var hint: String? = null; set(v) { field = v; invalidate() }
     var onView: (() -> Unit)? = null; var onHold: ((Boolean) -> Unit)? = null; var onWin: (() -> Unit)? = null; var onDone: (() -> Unit)? = null; var onPick: ((Float, Float, Boolean) -> Unit)? = null; var onSplit: (() -> Unit)? = null; var onTap: (() -> Unit)? = null
     private val p = Paint(Paint.ANTI_ALIAS_FLAG); private val t = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; textSize = dp(12f); textAlign = Paint.Align.CENTER; setShadowLayer(4f, 0f, 0f, Color.BLACK) }
+    /** Place on the screen of a point of the picture (0..1). */
     private fun sx(x: Float) = (x - view[0]) / view[2] * width; private fun sy(y: Float) = (y - view[1]) / view[3] * height; private fun ux(x: Float) = view[0] + x / width * view[2]; private fun uy(y: Float) = view[1] + y / height * view[3]
     /** Pixels per unit of a window: shares of the picture's height. */
     private val unit get() = height / view[3]
@@ -36,16 +38,20 @@ class Overlay(ctx: Context) : View(ctx) {
         when (mode) { Mode.WINDOW, Mode.DRAW -> { val w = (shown ?: win) ?: return; if (sub != 0) window(c, win!!) else window(c, w) }; Mode.CROP -> crop(c); Mode.PICK -> if (lx >= 0) { p.style = Paint.Style.STROKE; p.strokeWidth = dp(1.5f); p.color = Color.BLACK; c.drawCircle(lx, ly, dp(13f), p); p.color = Color.WHITE; c.drawCircle(lx, ly, dp(12f), p) }; else -> {} }
         hint?.let { c.drawText(it, width / 2f, height - dp(10f), t) }
     }
+    /** Draws a line with a dark edge, visible on any picture. */
     private fun line(c: Canvas, q: Path, color: Int = Theme.accent) { p.style = Paint.Style.STROKE; p.strokeWidth = dp(2.6f); p.color = 0x80000000.toInt(); c.drawPath(q, p); p.strokeWidth = dp(1.4f); p.color = color; c.drawPath(q, p) }
+    /** Draws a handle. */
     private fun dot(c: Canvas, x: Float, y: Float, on: Boolean = false) { p.style = Paint.Style.FILL; p.color = 0xFF101010.toInt(); c.drawCircle(x, y, dp(6.5f), p); p.color = if (on) Theme.accent else Color.WHITE; c.drawCircle(x, y, dp(5f), p) }
     /** Handles of a window on the screen: right, bottom, turn, softness. */
     private fun handles(w: Win): List<PointF> { val a = Math.toRadians(w.rot.toDouble()); val ca = cos(a).toFloat(); val sa = sin(a).toFloat(); val x = sx(w.x); val y = sy(w.y); fun at(u: Float, v: Float) = PointF(x + (u * ca - v * sa) * unit, y + (u * sa + v * ca) * unit)
         return when (w.shape) { Shape.GRADIENT -> listOf(at(0f, 0f), at(0f, w.soft.coerceAtLeast(.03f)), at(.22f, 0f)); Shape.CIRCLE, Shape.BOX -> listOf(at(w.w, 0f), at(0f, w.h), at(w.w * .72f + .04f, -w.h * .72f - .04f), at(-(w.w + w.soft / 2 + .02f), 0f)); else -> w.pts.map { at(it[0], it[1]) } } }
+    /** Draws a window: outline, soft edge, handles. */
     private fun window(c: Canvas, w: Win) { val x = sx(w.x); val y = sy(w.y); val q = Path(); c.save()
         when (w.shape) { Shape.CIRCLE, Shape.BOX -> { c.rotate(w.rot, x, y); for ((k, col) in listOf(0f to Theme.accent, w.soft / 2 to 0x80FFFFFF.toInt(), -w.soft / 2 to 0x80FFFFFF.toInt())) { val a = max(.002f, w.w + k) * unit; val b = max(.002f, w.h + k) * unit; q.reset(); val r = RectF(x - a, y - b, x + a, y + b); if (w.shape == Shape.CIRCLE) q.addOval(r, Path.Direction.CW) else q.addRect(r, Path.Direction.CW); line(c, q, col) }; c.restore() }
             Shape.GRADIENT -> { c.rotate(w.rot, x, y); val l = hypot(width.toFloat(), height.toFloat()) * 2; for ((k, col) in listOf(0f to Theme.accent, w.soft to 0x80FFFFFF.toInt(), -w.soft to 0x80FFFFFF.toInt())) { q.reset(); q.moveTo(x - l, y + k * unit); q.lineTo(x + l, y + k * unit); line(c, q, col) }; c.restore() }
             else -> { c.restore(); if (w.pts.size > 2) { val m = Matrix(); val s = Pipeline.path(w, width / view[2], height / view[3]); m.setTranslate(-view[0] / view[2] * width, -view[1] / view[3] * height); s.transform(m); line(c, s) } else { val h = handles(w); for (i in 1 until h.size) { q.moveTo(h[i - 1].x, h[i - 1].y); q.lineTo(h[i].x, h[i].y) }; line(c, q) } } }
         handles(w).forEachIndexed { i, h -> dot(c, h.x, h.y, i == sub - 10) }; if (w.shape != Shape.GRADIENT) { p.style = Paint.Style.FILL; p.color = Theme.accent; c.drawCircle(x, y, dp(3.5f), p) } }
+    /** Draws the crop frame. */
     private fun crop(c: Canvas) { val g = geo ?: return; val r = RectF(sx(g.l), sy(g.t), sx(g.r), sy(g.b)); p.style = Paint.Style.FILL; p.color = 0xA0000000.toInt(); c.drawRect(0f, 0f, width.toFloat(), r.top, p); c.drawRect(0f, r.bottom, width.toFloat(), height.toFloat(), p); c.drawRect(0f, r.top, r.left, r.bottom, p); c.drawRect(r.right, r.top, width.toFloat(), r.bottom, p)
         p.style = Paint.Style.STROKE; p.color = 0x70FFFFFF; p.strokeWidth = 1f; for (i in 1..2) { c.drawLine(r.left + r.width() * i / 3, r.top, r.left + r.width() * i / 3, r.bottom, p); c.drawLine(r.left, r.top + r.height() * i / 3, r.right, r.top + r.height() * i / 3, p) }; val q = Path(); q.addRect(r, Path.Direction.CW); line(c, q); for (x in listOf(r.left, r.right)) for (y in listOf(r.top, r.bottom)) dot(c, x, y) }
 
@@ -62,6 +68,7 @@ class Overlay(ctx: Context) : View(ctx) {
         }
         return true
     }
+    /** A short touch. */
     private fun tap(e: MotionEvent) { val w = win; val twice = taps.up(e, dp(30f))
         if (mode == Mode.DRAW && w != null) { w.pts.add(floatArrayOf((ux(e.x) - w.x) * width / height * view[3] / view[2], uy(e.y) - w.y)); onWin?.invoke(); onDone?.invoke() }
         else if (mode == Mode.WINDOW && w != null && w.shape >= Shape.POLYGON && twice && w.pts.size > 3) { val i = handles(w).indices.minByOrNull { hypot(handles(w)[it].x - e.x, handles(w)[it].y - e.y) } ?: return; w.pts.removeAt(i); onWin?.invoke(); onDone?.invoke() }
@@ -71,6 +78,7 @@ class Overlay(ctx: Context) : View(ctx) {
         Mode.WINDOW -> { val w = win; if (w == null) 0 else { val h = handles(shown ?: w); val i = h.indices.minByOrNull { hypot(h[it].x - x, h[it].y - y) }; if (i != null && hypot(h[i].x - x, h[i].y - y) < dp(24f)) 10 + i else { val r = if (w.shape >= Shape.POLYGON) (w.pts.maxOfOrNull { hypot(it[0], it[1]) } ?: 0f) else max(w.w, w.h); if (w.shape == Shape.GRADIENT || hypot(sx(w.x) - x, sy(w.y) - y) < max(dp(30f), r * unit)) 1 else 0 } } }
         Mode.CROP -> { val g = geo!!; val n = dp(26f); var k = 0; if (abs(sx(g.l) - x) < n) k = k or 1; if (abs(sx(g.r) - x) < n && k and 1 == 0) k = k or 2; if (abs(sy(g.t) - y) < n) k = k or 4; if (abs(sy(g.b) - y) < n && k and 4 == 0) k = k or 8; if (k == 0) 1 else 100 + k }
         else -> 0 }
+    /** Moving a handle, a window or the crop frame. */
     private fun drag(x: Float, y: Float) {
         if (mode == Mode.SPLIT) { split = (if (vertical) y / height else x / width).coerceIn(0f, 1f); onSplit?.invoke(); return }
         if (mode == Mode.PICK) { onPick?.invoke(ux(x), uy(y), false); return }
@@ -93,6 +101,7 @@ class TimeBar(ctx: Context) : View(ctx) {
     var keys: List<Long> = emptyList(); set(v) { field = v; invalidate() }
     var onSeek: ((Long) -> Unit)? = null; var onTrim: (() -> Unit)? = null
     private val p = Paint(Paint.ANTI_ALIAS_FLAG); private var part = 0; private val m get() = dp(12f)
+    /** Place of a time on the line. */
     private fun x(u: Long) = m + (width - 2 * m) * u / max(1L, us); private fun at(x: Float) = ((x - m) / (width - 2 * m) * us).toLong().coerceIn(0, us)
     private val end get() = if (outUs > 0) outUs else us
     override fun onDraw(c: Canvas) { val y = height / 2f; p.style = Paint.Style.FILL; p.color = 0xFF2A2A2A.toInt(); c.drawRect(m, y - dp(7f), width - m, y + dp(7f), p); p.color = Theme.a(0x38); c.drawRect(x(inUs), y - dp(7f), x(end), y + dp(7f), p)

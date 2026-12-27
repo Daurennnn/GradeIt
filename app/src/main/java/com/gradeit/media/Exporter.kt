@@ -43,12 +43,13 @@ class Cancel { @Volatile var on = false; class Stopped : RuntimeException("stopp
  */
 object Exporter {
     /** The encoder that will be used, or null when the phone has none for this. Hardware first. */
-    fun encoder(c: VCodec, w: Int, h: Int): MediaCodecInfo? = MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos.filter { it.isEncoder && it.supportedTypes.any { t -> t.equals(c.mime, true) } }.filter { i -> runCatching { val k = i.getCapabilitiesForType(c.mime)
+    fun encoder(c: VCodec, w: Int, h: Int): MediaCodecInfo? = if (c == VCodec.AV1 && android.os.Build.VERSION.SDK_INT < 34) null /* MP4 files with AV1 can be written from Android 14 */ else MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos.filter { it.isEncoder && it.supportedTypes.any { t -> t.equals(c.mime, true) } }.filter { i -> runCatching { val k = i.getCapabilitiesForType(c.mime)
         k.colorFormats.contains(MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface) && (w == 0 || k.videoCapabilities.isSizeSupported(w, h)) && (!c.ten || k.profileLevels.any { it.profile == MediaCodecInfo.CodecProfileLevel.HEVCProfileMain10 || it.profile == MediaCodecInfo.CodecProfileLevel.HEVCProfileMain10HDR10 }) }.getOrDefault(false) }.minByOrNull { if (it.isHardwareAccelerated) 0 else 1 }
 
     /** Size of the finished video: even numbers, never larger than asked. */
     fun videoSize(c: Clip, s: Spec): Pair<Int, Int> { val (w, h) = c.geo.size(c.w, c.h); val k = if (s.short == 0) 1f else min(1f, s.short.toFloat() / min(w, h)); fun e(v: Float) = max(16, (v / 2).roundToInt() * 2)
         return e(w * k) to e(h * k) }
+    /** Bit rate for size, frame rate, format and quality. */
     fun mbit(w: Int, h: Int, fps: Float, s: Spec): Float { if (s.mbit > 0) return s.mbit; val bpp = when (s.quality) { 0 -> .07f; 1 -> .13f; 2 -> .24f; else -> .45f } * when (s.codec) { VCodec.H264 -> 1.15f; VCodec.AV1 -> .6f; else -> .75f }; return (w.toLong() * h * min(fps, 60f) * bpp / 1e6f).coerceIn(1f, 400f) }
 
     /** Exports one clip. [progress] 0..1. Returns the files. */
@@ -65,13 +66,16 @@ object Exporter {
 
     // ---------------- photos ----------------
 
+    /** Writes a photo, or one frame of a video, in strips. */
     private fun photo(ctx: Context, c: Clip, s: Spec, base: String, out: Output, progress: (Float) -> Unit): Uri {
         val e = Egl(); val p = Pipeline(ctx)
         try {
             val a = IntArray(1); glGetIntegerv(GL_MAX_TEXTURE_SIZE, a, 0); val lim = min(a[0], 12000); val ten = s.photo == PFormat.TIFF; progress(.05f)
-            val id: Int; val sw: Int; val sh: Int; val m = c.geo; glGenTextures(1, a, 0); id = a[0]; glBindTexture(GL_TEXTURE_2D, id)
+            var id: Int; val sw: Int; val sh: Int; val m = c.geo; glGenTextures(1, a, 0); id = a[0]; glBindTexture(GL_TEXTURE_2D, id)
             if (c.raw) { val l = RawPhoto.open(ctx, c.uri) { it.light(lim) }; sw = l.w; sh = l.h; val b = ByteBuffer.allocateDirect(l.px.size * 2).order(ByteOrder.nativeOrder()); b.asShortBuffer().put(l.px); glPixelStorei(GL_UNPACK_ALIGNMENT, 2); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA16F, sw, sh, 0, GL_RGBA, GL_HALF_FLOAT, b) }
-            else { val b = if (c.video) frameAt(ctx, c, Library.find(ctx, c.id)?.let { frameMs } ?: 0) else Media.photo(ctx, c.uri, lim); sw = b.width; sh = b.height; GLUtils.texImage2D(GL_TEXTURE_2D, 0, b, 0); b.recycle() }
+            else if (c.video) { val x = try { grab(ctx, c, frameMs, p) } catch (q: Exception) { Crash.note("frame", q); null }
+                if (x != null) { id = x.id; sw = x.w; sh = x.h; glBindTexture(GL_TEXTURE_2D, id) } else { val b = frameAt(ctx, c, frameMs); sw = b.width; sh = b.height; GLUtils.texImage2D(GL_TEXTURE_2D, 0, b, 0); b.recycle() } }
+            else { val b = Media.photo(ctx, c.uri, lim); sw = b.width; sh = b.height; GLUtils.texImage2D(GL_TEXTURE_2D, 0, b, 0); b.recycle() }
             Tex.params(GL_TEXTURE_2D); progress(.35f)
             val (gw, gh) = m.size(sw, sh); val k = if (s.long == 0) 1f else min(1f, s.long.toFloat() / max(gw, gh)); val w = max(2, (gw * k).roundToInt()); val h = max(2, (gh * k).roundToInt()); val f = Frame(id, false, m.matrix(sw, sh), gw, gh, if (c.video) frameMs else 0, 1)
             // Large photos are made in strips, or the graphics memory would not suffice. Strips overlap, so blurs have no seams.
@@ -86,6 +90,25 @@ object Exporter {
     /** Moment of a video that is saved as a photo, in ms. Set by the editor. */
     @Volatile var frameMs = 0L
     private fun frameAt(ctx: Context, c: Clip, ms: Long): Bitmap { val r = android.media.MediaMetadataRetriever(); try { ctx.contentResolver.openFileDescriptor(c.uri, "r")!!.use { r.setDataSource(it.fileDescriptor) }; return (r.getFrameAtTime(ms * 1000, android.media.MediaMetadataRetriever.OPTION_CLOSEST) ?: throw IllegalStateException("this frame can't be read")).copy(Bitmap.Config.ARGB_8888, false) } finally { r.release() } }
+
+    /** A running decoder that puts its frames on [to]. */
+    private fun decoder(f: MediaFormat, to: Surface): MediaCodec { val k = f.getString(MediaFormat.KEY_MIME)!!; var d: MediaCodec? = null; return try { MediaCodec.createDecoderByType(k).also { d = it; it.configure(f, to, null, 0); it.start() } } catch (e: Exception) { runCatching { d?.release() }; throw IllegalStateException("This phone can't read videos of the kind ${k.substringAfter('/')}" + if (f.containsKey(MediaFormat.KEY_PROFILE)) ", profile ${f.getInteger(MediaFormat.KEY_PROFILE)}" else "", e) } }
+
+    /**
+     * One frame of a video in full quality, upright, as a texture. The decoder's own frame is used, as in the preview; Android's ready-made way to get a
+     * frame would change the colours of HDR and log videos.
+     */
+    private fun grab(ctx: Context, c: Clip, ms: Long, p: Pipeline): Tex {
+        val ex = MediaExtractor(); val fd = if (c.uri.scheme == "file") android.os.ParcelFileDescriptor.open(File(c.uri.path!!), android.os.ParcelFileDescriptor.MODE_READ_ONLY) else ctx.contentResolver.openFileDescriptor(c.uri, "r")!!; val cb = HandlerThread("gradeit-frame").apply { start() }; val ext = Tex.external(); val st = SurfaceTexture(ext); val sf = Surface(st); var d: MediaCodec? = null
+        try { ex.setDataSource(fd.fileDescriptor); val t = (0 until ex.trackCount).first { ex.getTrackFormat(it).getString(MediaFormat.KEY_MIME)!!.startsWith("video/") }; ex.selectTrack(t); ex.seekTo(ms * 1000, MediaExtractor.SEEK_TO_PREVIOUS_SYNC); val got = java.util.concurrent.Semaphore(0); st.setOnFrameAvailableListener({ got.release() }, Handler(cb.looper))
+            val dec = decoder(ex.getTrackFormat(t), sf); d = dec; val i = MediaCodec.BufferInfo(); var end = false; var hits = 0; val until = System.currentTimeMillis() + 20_000
+            while (System.currentTimeMillis() < until) { if (!end) { val b = dec.dequeueInputBuffer(2000); if (b >= 0) { val n = ex.readSampleData(dec.getInputBuffer(b)!!, 0); if (n < 0) { dec.queueInputBuffer(b, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM); end = true } else { dec.queueInputBuffer(b, 0, n, ex.sampleTime, 0); ex.advance() } } }
+                val o = dec.dequeueOutputBuffer(i, 2000); if (o < 0) continue; val last = i.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0; val near = i.size > 0 && i.presentationTimeUs >= ms * 1000 - 400_000                    // near the end the wished frame may never come, so earlier ones are kept
+                dec.releaseOutputBuffer(o, near); if (near && got.tryAcquire(3, java.util.concurrent.TimeUnit.SECONDS)) { st.updateTexImage(); hits++ }; if (last || i.presentationTimeUs >= ms * 1000 - 500_000 / max(1f, c.fps)) break }
+            check(hits > 0) { "this frame can't be read" }; val m = FloatArray(16); st.getTransformMatrix(m); val flip = floatArrayOf(1f, 0f, 0f, 0f, 0f, -1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 1f, 0f, 1f); val a = FloatArray(16); android.opengl.Matrix.multiplyMM(a, 0, m, 0, flip, 0)
+            return p.input(Frame(ext, true, a, c.w, c.h, ms), Input(), c.w, c.h)
+        } finally { runCatching { d?.stop() }; d?.release(); sf.release(); st.release(); ex.release(); fd.close(); cb.quitSafely() }
+    }
 
     /** Date, camera and place of the original photo go into the new file. */
     private fun copyExif(ctx: Context, from: Uri, to: Uri) = runCatching {
@@ -114,7 +137,7 @@ object Exporter {
         val (w, h) = videoSize(c, s); val i = c.input.copy(); if (s.hdr && !i.target.hdr) i.target = Target.HLG; val hdr = i.target.hdr; val codec = if (hdr) VCodec.HEVC10 else s.codec
         val enc = encoder(codec, w, h) ?: throw IllegalStateException("This phone can't encode ${codec.label.substringBefore(" (")} at $w × $h. Choose another format or a smaller size")
         val fps = if (s.fps > 0) min(s.fps, c.fps) else c.fps; val from = if (s.trim) c.inUs else 0L; val to = if (s.trim) c.end else c.us
-        val f = MediaFormat.createVideoFormat(codec.mime, w, h).apply { setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface); setInteger(MediaFormat.KEY_BIT_RATE, (mbit(w, h, fps, s) * 1e6f).toInt()); setFloat(MediaFormat.KEY_FRAME_RATE, fps); setFloat(MediaFormat.KEY_I_FRAME_INTERVAL, s.keySec)
+        val f = MediaFormat.createVideoFormat(codec.mime, w, h).apply { setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface); setInteger(MediaFormat.KEY_BIT_RATE, enc.getCapabilitiesForType(codec.mime).videoCapabilities.bitrateRange.clamp((mbit(w, h, fps, s) * 1e6f).toInt())); setFloat(MediaFormat.KEY_FRAME_RATE, fps); setFloat(MediaFormat.KEY_I_FRAME_INTERVAL, s.keySec)
             setInteger(MediaFormat.KEY_COLOR_RANGE, MediaFormat.COLOR_RANGE_LIMITED); setInteger(MediaFormat.KEY_COLOR_STANDARD, if (hdr) MediaFormat.COLOR_STANDARD_BT2020 else MediaFormat.COLOR_STANDARD_BT709); setInteger(MediaFormat.KEY_COLOR_TRANSFER, if (i.target == Target.HLG) MediaFormat.COLOR_TRANSFER_HLG else if (i.target == Target.PQ) MediaFormat.COLOR_TRANSFER_ST2084 else MediaFormat.COLOR_TRANSFER_SDR_VIDEO)
             if (codec.ten) setInteger(MediaFormat.KEY_PROFILE, if (i.target == Target.PQ) MediaCodecInfo.CodecProfileLevel.HEVCProfileMain10HDR10 else MediaCodecInfo.CodecProfileLevel.HEVCProfileMain10); if (i.target == Target.PQ) setByteBuffer(MediaFormat.KEY_HDR_STATIC_INFO, hdr10()) }
         val ex = MediaExtractor(); val fd = if (uri.scheme == "file") android.os.ParcelFileDescriptor.open(File(uri.path!!), android.os.ParcelFileDescriptor.MODE_READ_ONLY) else ctx.contentResolver.openFileDescriptor(uri, "r")!!
@@ -122,9 +145,9 @@ object Exporter {
         try {
             ex.setDataSource(fd.fileDescriptor); val vt = (0 until ex.trackCount).first { ex.getTrackFormat(it).getString(MediaFormat.KEY_MIME)!!.startsWith("video/") }; ex.selectTrack(vt); val inf = ex.getTrackFormat(vt)
             val e1 = MediaCodec.createByCodecName(enc.name); ec = e1; runCatching { e1.configure(f, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE) }.onFailure { f.removeKey(MediaFormat.KEY_PROFILE); if (codec.ten) throw IllegalStateException("This phone's encoder refuses 10 bits at $w × $h"); e1.reset(); e1.configure(f, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE) }
-            es = e1.createInputSurface(); val g = Egl(codec.ten); egl = g; if (codec.ten && !g.tenBit) throw IllegalStateException("This phone's graphics chip can't deliver 10 bits to the encoder"); val win = g.window(es); g.use(win); val p = Pipeline(ctx); pipe = p; e1.start()
+            es = e1.createInputSurface(); val g = Egl(codec.ten); egl = g; if (codec.ten && !g.tenBit) throw IllegalStateException("This phone's graphics chip can't deliver 10 bits to the encoder"); val win = g.window(es, if (i.target == Target.HLG) 1 else if (i.target == Target.PQ) 2 else 0); g.use(win); val p = Pipeline(ctx); pipe = p; e1.start()
             val tex = Tex.external(); val t = SurfaceTexture(tex); st = t; val lock = Object(); var got = false; t.setOnFrameAvailableListener({ synchronized(lock) { got = true; lock.notifyAll() } }, Handler(cb.looper)); sf = Surface(t)
-            val d1 = MediaCodec.createDecoderByType(inf.getString(MediaFormat.KEY_MIME)!!); dc = d1; d1.configure(inf, sf, null, 0); d1.start(); ex.seekTo(from, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
+            val d1 = decoder(inf, sf!!); dc = d1; ex.seekTo(from, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
             val mx = mux(); m = mx; val sound = if (s.sound && c.audio) Sound.open(ctx, uri, from, to) else null; var vOut = -1; var aOut = -1; var inEnd = false; var outEnd = false; var asked = false; val di = MediaCodec.BufferInfo(); val ei = MediaCodec.BufferInfo(); var n = 0; var next = from.toDouble(); val step = 1e6 / fps; val mat = FloatArray(16); val flip = floatArrayOf(1f, 0f, 0f, 0f, 0f, -1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 1f, 0f, 1f); val geo = c.geo.matrix(c.w, c.h); val (gw, gh) = c.geo.size(c.w, c.h); val copy = c.grade.copy(); var idle = 0
             try { while (!outEnd) {
                 cancel.check(); var moved = false
@@ -157,6 +180,7 @@ class Sound private constructor(private val ex: MediaExtractor, private val fd: 
     fun until(us: Long, out: (ByteBuffer, MediaCodec.BufferInfo) -> Unit) { val i = MediaCodec.BufferInfo()
         if (packets != null) { while (packets.isNotEmpty() && packets.first().second <= us) { val (b, t) = packets.removeFirst(); i.set(0, b.size, t, MediaCodec.BUFFER_FLAG_KEY_FRAME); out(ByteBuffer.wrap(b).let { w -> val d = ByteBuffer.allocateDirect(b.size); d.put(w); d.flip(); d }, i) }; return }
         while (true) { val t = ex.sampleTime; if (t < 0 || t >= to) return; if (t < from) { ex.advance(); continue }; if (t - from > us) return; buf.clear(); val n = ex.readSampleData(buf, 0); if (n < 0) return; i.set(0, n, t - from, MediaCodec.BUFFER_FLAG_KEY_FRAME); out(buf, i); ex.advance() } }
+    /** Frees the decoders. */
     fun close() { ex.release(); fd.close() }
     companion object {
         fun open(ctx: Context, uri: Uri, from: Long, to: Long): Sound? { val fd = if (uri.scheme == "file") android.os.ParcelFileDescriptor.open(File(uri.path!!), android.os.ParcelFileDescriptor.MODE_READ_ONLY) else ctx.contentResolver.openFileDescriptor(uri, "r")!!; val ex = MediaExtractor(); ex.setDataSource(fd.fileDescriptor)
@@ -191,13 +215,19 @@ class Sound private constructor(private val ex: MediaExtractor, private val fd: 
  * the original's. They are only for looking: exports always use the original.
  */
 object Proxy {
+    /** Where the proxy of a clip is. */
     fun file(ctx: Context, c: Clip) = File(ctx.getExternalFilesDir("proxies") ?: ctx.filesDir, "${c.id}.mp4")
+    /** The finished proxy, or null. */
     fun uri(ctx: Context, c: Clip): Uri? = file(ctx, c).takeIf { it.exists() && it.length() > 1000 }?.let { Uri.fromFile(it) }
     /** 720 lines are enough for a phone screen. */
     fun make(ctx: Context, c: Clip, short: Int, cancel: Cancel, progress: (Float) -> Unit) { val f = file(ctx, c); val t = File(f.path + ".part")
         val plain = Clip(c.id, c.uri, c.name, true, false, c.w, c.h, c.us, c.fps, c.tenBit, c.audio); val ten = c.tenBit && encoder10(short, c)
-        try { Exporter.video(ctx, plain, c.uri, Spec(if (ten) VCodec.HEVC10 else VCodec.H264, short, quality = 3, keySec = 0f, trim = false), { MediaMuxer(t.path, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4) }, cancel, progress); if (!t.renameTo(f)) throw IllegalStateException("the proxy can't be saved") } finally { t.delete() } }
+        fun go(k: VCodec) = Exporter.video(ctx, plain, c.uri, Spec(k, short, quality = 3, keySec = 0f, trim = false), { MediaMuxer(t.path, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4) }, cancel, progress)
+        try { if (ten) try { go(VCodec.HEVC10) } catch (e: IllegalStateException) { cancel.check(); go(VCodec.H264) } else go(VCodec.H264); if (!t.renameTo(f)) throw IllegalStateException("the proxy can't be saved") } finally { t.delete() } }
+    /** Whether the phone can write 10-bit proxies. */
     private fun encoder10(short: Int, c: Clip): Boolean { val (w, h) = Exporter.videoSize(c, Spec(short = short)); return Exporter.encoder(VCodec.HEVC10, w, h) != null }
+    /** Bytes used by all proxies. */
     fun size(ctx: Context): Long = (ctx.getExternalFilesDir("proxies")?.listFiles() ?: emptyArray()).sumOf { it.length() }
+    /** Deletes all proxies. */
     fun clear(ctx: Context) { ctx.getExternalFilesDir("proxies")?.listFiles()?.forEach { it.delete() } }
 }

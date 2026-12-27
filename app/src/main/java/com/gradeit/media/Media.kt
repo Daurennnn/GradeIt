@@ -20,9 +20,12 @@ class VideoInfo(val w: Int, val h: Int, val turn: Int, val us: Long, val fps: Fl
 
 /** Reading files the person has picked. */
 object Media {
+    /** Name of a file. */
     fun name(ctx: Context, u: Uri): String? = runCatching { ctx.contentResolver.query(u, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null } }.getOrNull() ?: u.lastPathSegment?.substringAfterLast('/')
+    /** Kind of a file. */
     fun mime(ctx: Context, u: Uri): String = ctx.contentResolver.getType(u) ?: ""
     private val RAW = Regex(".*\\.(dng|cr2|cr3|nef|arw|raf|rw2|orf|pef|srw)$", RegexOption.IGNORE_CASE)
+    /** Whether this may be a RAW file. */
     fun isRaw(name: String, mime: String) = RAW.matches(name) || "dng" in mime || mime.startsWith("image/x-")
 
     /** Size, length, codec and colour of a video. Throws when Android can't read it. */
@@ -55,5 +58,6 @@ object Media {
     fun photo(ctx: Context, u: Uri, maxSide: Int): Bitmap = ImageDecoder.decodeBitmap(ImageDecoder.createSource(ctx.contentResolver, u)) { d, i, _ ->
         val s = maxSide.toFloat() / max(i.size.width, i.size.height); if (s < 1f) d.setTargetSize(max(1, (i.size.width * s).roundToInt()), max(1, (i.size.height * s).roundToInt()))
         d.allocator = ImageDecoder.ALLOCATOR_SOFTWARE; d.setTargetColorSpace(ColorSpace.get(if (i.colorSpace?.isWideGamut == true) ColorSpace.Named.DISPLAY_P3 else ColorSpace.Named.SRGB)); d.isMutableRequired = false }
+    /** Upright size of a photo. */
     fun photoSize(ctx: Context, u: Uri): Pair<Int, Int> { var r = 0 to 0; ImageDecoder.decodeBitmap(ImageDecoder.createSource(ctx.contentResolver, u)) { d, i, _ -> r = i.size.width to i.size.height; d.setTargetSampleSize(max(1, max(i.size.width, i.size.height) / 64)); d.allocator = ImageDecoder.ALLOCATOR_SOFTWARE }; return r }
 }

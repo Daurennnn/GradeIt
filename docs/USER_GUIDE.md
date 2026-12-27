@@ -27,7 +27,7 @@ From top to bottom:
 
 - **Bar**: back, undo, redo, **◧** compare and view, **⋮** more, Export.
 - **Picture**: pinch to magnify, drag to move, double tap to fit. Hold: before the grade.
-- **Time line** (videos): play, position, in and out points. Tap the time for single frames, in and out points and keyframes.
+- **Time line** (videos): play, position, in and out points. Tap the time for single frames, in and out points, repeating and keyframes.
 - **Scopes**: tap one to change it, add up to four, make them larger or remove them.
 - **Nodes**: tap to select, hold for more, **+** to add.
 - **Tools**: swipe sideways. Tap the open tool a second time for its explanation.
@@ -52,7 +52,7 @@ Held sideways, the picture is on the left and the controls on the right.
 
 ## Input
 
-What the clip was recorded as, and what the result is made for. HDR videos (HLG, HDR10), Display P3 photos and RAW files are recognised. **Log usually isn't**: the file doesn't say so, you have to. (A file name with *applelog*, *slog3*, *vlog*, *olog* or *milog* in it is enough.)
+What the clip was recorded as, and what the result is made for. HDR videos (HLG, HDR10), Display P3 photos and RAW files are recognised. **Log usually isn't**: the file doesn't say so, you have to. (A file name with *applelog*, *slog3*, *vlog*, *olog* or *milog* in it is enough, and the app gives a hint when a clip looks like log.)
 
 | Recorded as | Phones and cameras |
 |---|---|
@@ -136,10 +136,14 @@ The eye gets used to a wrong picture within seconds. Scopes don't.
 
 ## Many clips
 
+<img src="images/library.png" width="270" alt="List of clips">
+
 Hold a clip in the list to select several: export them together, make proxies, or give all of them the same grade (first **⋮ → Copy the whole grade** in the clip that has it).
 **⋮ → Match another clip** brings colours and brightness near those of another clip.
 
 ## Export
+
+<img src="images/export.png" width="270" alt="Export window">
 
 | | |
 |---|---|

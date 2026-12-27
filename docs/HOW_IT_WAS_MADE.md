@@ -45,14 +45,14 @@ The result is light in 16-bit floats. For the nodes it becomes a log picture (Da
 
 `node.glsl` runs once per node and point. The order follows Resolve:
 
-1. Noise reduction, blur or sharpen, dehaze (they use blurred copies)
-2. **Primaries**: temperature and tint, offset, lift, gain, gamma, contrast around the pivot
+1. Noise reduction, colour fringing, blur or sharpen, midtone detail, dehaze (they use neighbouring points)
+2. **Primaries**: exposure, temperature and tint, lift, gain, gamma, offset, contrast around the pivot, shadows and highlights
 3. **Log wheels**: each range has a weight that fades into the next one
-4. **HDR wheels**: the brightness is translated into stops from middle grey; six bell curves share the picture between the ranges
-5. Shadows, highlights, midtone detail
-6. **Mixer**, **curves**, **warper**, hue, saturation, colour boost, soft clip
+4. **HDR wheels**: the brightness is translated into stops from middle grey; six soft ranges share the picture
+5. **Curves**, soft clip, then the hue, saturation and luminance curves and the **warper**
+6. Colour boost, saturation, hue, **mixer**
 7. **LUT**
-8. Halation, glow, fringing, vignette, grain
+8. Glow, halation, mist, vignette, grain
 9. Selection and joining
 
 *Lift, gamma, gain:* `out = (in · (gain − lift) + lift)^(1/gamma)`. Lift turns the line around white, gain turns it around black, gamma bends it with both ends fixed, offset moves it.
@@ -105,7 +105,7 @@ A square root before drawing makes rare values visible beside frequent ones.
 
 ## 9 Automatic balance and matching
 
-`Auto.balance`: for each colour, the darkest and brightest percent of the picture are looked up. Lift and gain bring them to the same black and white; gamma brings the middle together, but only half the way, so a sunset stays warm. `Auto.white` does it with one point the person has tapped. `Auto.match` brings black, middle and white of each colour to those of another clip.
+`Auto.balance`: for each colour, the darkest and brightest percent of the picture are looked up. Lift and gain bring them to the same black and white; gamma brings the middle of the three nearer together, but not all the way, so a sunset stays warm. For a log clip that is transformed last, "white" is not 1 but the value that becomes white after the transform (`Auto.ends`). `Auto.white` does it with one point the person has tapped. `Auto.match` brings black, middle and white of each colour to those of another clip.
 
 ## 10 Tracking
 
@@ -120,7 +120,7 @@ Every point is followed there and back again; if it doesn't return, it is droppe
 - Seeking: one at a time, always to the newest wished moment.
 - Video frames stay on the graphics chip all the way (`SurfaceTexture`).
 - *Automatic quality* halves the size when frames take longer than the video allows, and goes back when there is time.
-- **Proxies** are small copies with a full picture (keyframe) every few frames. Large phone videos store one per second or fewer, and to show a moment in between, the phone has to decode everything since the last one. That, more than the size, makes scrubbing slow.
+- **Proxies** are small copies in which every frame is a complete picture (keyframe). Large phone videos store one per second or fewer, and to show a moment in between, the phone has to decode everything since the last one. That, more than the size, makes scrubbing slow.
 
 ## 12 Export
 
@@ -146,5 +146,3 @@ A `.cube` file is a cube of colours: for 33 × 33 × 33 inputs the output, every
 ## 15 Tools used
 
 [Kotlin](https://kotlinlang.org) · Android SDK (aapt2, d8, R8, apksigner) without Gradle in `build.sh` · Android emulator · [ffmpeg](https://ffmpeg.org) for test videos · [colour-science](https://www.colour-science.org) and [rawpy](https://github.com/letmaik/rawpy) for comparison · Chrome with [Playwright](https://playwright.dev) for shaders
-
-The code was written by Claude, an AI model by Anthropic, from the wishes of the project's owner.

@@ -9,6 +9,7 @@ import java.io.File
 /** Turning, mirroring, straightening and cropping. Crop values are shares of the turned picture. */
 class Geo(var turn: Int = 0, var mirror: Boolean = false, var angle: Float = 0f, var l: Float = 0f, var t: Float = 0f, var r: Float = 1f, var b: Float = 1f) {
     val plain get() = turn == 0 && !mirror && angle == 0f && l == 0f && t == 0f && r == 1f && b == 1f
+    /** As text for the file. */
     fun toJson() = JSONObject().put("t", turn).put("m", mirror).put("a", angle.toDouble()).put("c", JSONArray(listOf(l.toDouble(), t.toDouble(), r.toDouble(), b.toDouble())))
     /** Size of the result for a picture of w × h. */
     fun size(w: Int, h: Int): Pair<Int, Int> { val a = if (turn % 180 != 0) h else w; val c = if (turn % 180 != 0) w else h; return maxOf(2, Math.round(a * (r - l))) to maxOf(2, Math.round(c * (b - t))) }
@@ -29,6 +30,7 @@ class Clip(val id: String, val uri: Uri, val name: String, val video: Boolean, v
            /** Part of the video that is exported, in µs; out 0 = the end */ var inUs: Long = 0, var outUs: Long = 0) {
     var grade: Grade get() = versions[use.coerceIn(0, versions.size - 1)]; set(g) { versions[use.coerceIn(0, versions.size - 1)] = g }
     val end: Long get() = if (outUs > 0) outUs else us
+    /** As text for the file. */
     fun toJson() = JSONObject().put("id", id).put("u", uri.toString()).put("n", name).put("v", video).put("raw", raw).put("w", w).put("h", h).put("us", us).put("fps", fps.toDouble()).put("ten", tenBit).put("au", audio).put("in", input.toJson()).put("geo", geo.toJson())
         .put("vers", JSONArray().apply { versions.forEach { put(it.toJson()) } }).put("use", use).put("i", inUs).put("o", outUs)
     companion object {
@@ -48,17 +50,28 @@ class Clip(val id: String, val uri: Uri, val name: String, val video: Boolean, v
 /** All clips and saved looks, in files inside the app. Written to a new file first, so nothing is lost when the phone dies while saving. */
 object Library {
     private var clips: ArrayList<Clip>? = null
+    /** Writes under another name first and keeps the last good copy, so a crash can't destroy the list. */
     private fun safe(f: File, text: String) { val t = File(f.path + ".new"); java.io.FileOutputStream(t).use { it.write(text.toByteArray()); it.fd.sync() }; if (f.exists()) f.renameTo(File(f.path + ".bak")); t.renameTo(f) }
+    /** Reads the file, or the last good copy if it is damaged. */
     private fun load(f: File): String? = listOf(f, File(f.path + ".bak")).firstNotNullOfOrNull { x -> if (!x.exists()) null else runCatching { x.readText().also { JSONArray(it) } }.getOrNull() }
+    /** Where the list of clips is. */
     private fun file(ctx: Context) = File(ctx.filesDir, "clips.json")
+    /** All clips, read once. */
     @Synchronized fun all(ctx: Context): ArrayList<Clip> = clips ?: ArrayList<Clip>().also { l -> load(file(ctx))?.let { s -> val a = JSONArray(s); for (i in 0 until a.length()) runCatching { l.add(Clip.from(a.getJSONObject(i))) }.onFailure { Crash.note("clip", it) } }; clips = l }
+    /** Writes the list. */
     @Synchronized fun save(ctx: Context) { val l = clips ?: return; safe(file(ctx), JSONArray().apply { l.forEach { put(it.toJson()) } }.toString()) }
+    /** The clip with this id. */
     fun find(ctx: Context, id: String?) = all(ctx).firstOrNull { it.id == id }
+    /** Takes a clip out, with its small picture and proxy. */
     @Synchronized fun remove(ctx: Context, c: Clip) { all(ctx).remove(c); save(ctx); Thumbs.file(ctx, c).delete(); Proxy.file(ctx, c).delete() }
 
     // ---- saved looks ("stills" in Resolve): a grade with a name and a small picture
+    /** A saved look. */
     class Still(val name: String, val grade: Grade)
+    /** Where the saved looks are. */
     private fun looks(ctx: Context) = File(ctx.filesDir, "looks.json")
+    /** All saved looks. */
     @Synchronized fun stills(ctx: Context): List<Still> = load(looks(ctx))?.let { s -> val a = JSONArray(s); (0 until a.length()).map { val o = a.getJSONObject(it); Still(o.getString("n"), Grade.from(o.getJSONObject("g"))) } } ?: emptyList()
+    /** Saves a look, or deletes it when [g] is null. */
     @Synchronized fun put(ctx: Context, name: String, g: Grade?) { val l = stills(ctx).filter { it.name != name }.toMutableList(); if (g != null) l.add(0, Still(name, g.copy())); safe(looks(ctx), JSONArray().apply { l.forEach { put(JSONObject().put("n", it.name).put("g", it.grade.toJson())) } }.toString()) }
 }

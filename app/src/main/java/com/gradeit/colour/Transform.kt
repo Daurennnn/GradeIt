@@ -103,7 +103,9 @@ enum class Gamut(val label: String, vararg val xy: Double) {
 
 /** 3 × 3 matrices, row by row. */
 object Mat {
+    /** Two matrices after each other. */
     fun mul(a: DoubleArray, b: DoubleArray) = DoubleArray(9) { k -> (0..2).sumOf { a[k / 3 * 3 + it] * b[it * 3 + k % 3] } }
+    /** The matrix that undoes another. */
     fun inv(m: DoubleArray): DoubleArray { val c = { a: Int, b: Int, d: Int, e: Int -> m[a] * m[e] - m[b] * m[d] }
         val x = c(4, 5, 7, 8); val y = c(5, 3, 8, 6); val z = c(3, 4, 6, 7); val d = m[0] * x + m[1] * y + m[2] * z
         return doubleArrayOf(x, c(2, 1, 8, 7), c(1, 2, 4, 5), y, c(0, 2, 6, 8), c(2, 0, 5, 3), z, c(1, 0, 7, 6), c(0, 1, 3, 4)).map { it / d }.toDoubleArray() }

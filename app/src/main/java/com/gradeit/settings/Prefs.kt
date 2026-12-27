@@ -9,9 +9,13 @@ fun settingsFile(ctx: Context): SharedPreferences = ctx.getSharedPreferences("gr
 /** All settings of the app. */
 class Prefs(ctx: Context) {
     private val sp = settingsFile(ctx)
+    /** Reads a whole number. */
     private fun gi(k: String, d: Int) = sp.getInt(k, d); private fun si(k: String, v: Int) = sp.edit().putInt(k, v).apply()
+    /** Reads yes or no. */
     private fun gb(k: String, d: Boolean) = sp.getBoolean(k, d); private fun sb(k: String, v: Boolean) = sp.edit().putBoolean(k, v).apply()
+    /** Reads a text. */
     private fun gs(k: String, d: String?) = sp.getString(k, d); private fun ss(k: String, v: String?) = sp.edit().putString(k, v).apply()
+    /** Reads a number. */
     private fun gf(k: String, d: Float) = sp.getFloat(k, d); private fun sf(k: String, v: Float) = sp.edit().putFloat(k, v).apply()
 
     // Look of the app
@@ -29,6 +33,8 @@ class Prefs(ctx: Context) {
     // Scopes: which ones are open, by number, and how
     var scopes: String get() = gs("scopes", "0,4")!!; set(v) = ss("scopes", v)
     var scopesOn: Boolean get() = gb("scopesOn", true); set(v) = sb("scopesOn", v)
+    /** Playing starts again at the in point. */
+    var loop: Boolean get() = gb("loop", false); set(v) = sb("loop", v)
     var vectorZoom: Boolean get() = gb("vectorZoom", false); set(v) = sb("vectorZoom", v)
     var bars: Boolean get() = gb("bars", false); set(v) = sb("bars", v)
     // Export

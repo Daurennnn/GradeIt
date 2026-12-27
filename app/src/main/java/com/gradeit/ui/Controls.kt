@@ -12,6 +12,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
+/** A paint for text. */
 private fun ink(c: Int, size: Float, bold: Boolean = false, align: Paint.Align = Paint.Align.LEFT) = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = c; textSize = size; textAlign = align; typeface = Typeface.create("sans-serif-medium", if (bold) Typeface.BOLD else Typeface.NORMAL); fontFeatureSettings = "tnum" }
 
 /** Tells double taps from drags for all controls. */
@@ -65,6 +66,7 @@ class Wheel(ctx: Context, private val title: String, /** Colour as blue and red 
     override fun onMeasure(w: Int, h: Int) { val x = MeasureSpec.getSize(w); val hh = MeasureSpec.getSize(h); setMeasuredDimension(x, if (MeasureSpec.getMode(h) == MeasureSpec.EXACTLY) hh else min(x + dp(46f).toInt(), if (hh > 0) hh else Int.MAX_VALUE)) }
     override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) { val top = dp(15f); val low = dp(34f); r = min(w - dp(10f), h - top - low) / 2f; cx = w / 2f; cy = top + r + dp(1f); dialY = cy + r + dp(12f); ring.strokeWidth = dp(3.5f)
         val c = IntArray(37) { val a = it / 36.0 * 2 * Math.PI; col(Math.cos(a).toFloat(), -Math.sin(a).toFloat()) }; ring.shader = SweepGradient(cx, cy, c, null) }
+    /** Colour of the ring at a direction. */
     private fun col(x: Float, y: Float): Int { fun q(d: Float) = ((.55f + d * .45f) * 255).toInt().coerceIn(0, 255)
         return Color.rgb(q(y), q(-(.2126f * y + .0722f * x) / .7152f * 2.4f), q(x)) }
     override fun onDraw(c: Canvas) {
@@ -93,8 +95,10 @@ class CurveView(ctx: Context) : View(ctx) {
     var kind = Cv.Y; var pts: ArrayList<FloatArray> = ArrayList(); var hist: IntArray? = null; set(v) { field = v; if (!kind.flat) invalidate() }
     var onChange: (() -> Unit)? = null; var onDone: (() -> Unit)? = null
     private val p = Paint(Paint.ANTI_ALIAS_FLAG); private var at = -1; private val taps = Taps(); private var moved = false; private var dx = 0f; private var dy = 0f; private var fresh = false
+    /** Shows another curve. */
     fun show(k: Cv, l: ArrayList<FloatArray>) { kind = k; pts = l; at = -1; invalidate() }
     private val m get() = dp(10f); private fun sx(x: Float) = m + x * (width - 2 * m); private fun sy(y: Float) = height - m - y * (height - 2 * m); private fun ux(x: Float) = ((x - m) / (width - 2 * m)).coerceIn(0f, 1f); private fun uy(y: Float) = ((height - m - y) / (height - 2 * m)).coerceIn(0f, 1f)
+    /** Colour of the line. */
     private fun colour() = when (kind) { Cv.R -> 0xFFFF6B6B.toInt(); Cv.G -> 0xFF6BE07A.toInt(); Cv.B -> 0xFF6F9BFF.toInt(); else -> 0xFFF0F0F0.toInt() }
     override fun onDraw(c: Canvas) {
         p.style = Paint.Style.FILL; p.shader = null; p.color = 0xFF161616.toInt(); c.drawRect(m, m, width - m, height - m, p)
@@ -107,6 +111,7 @@ class CurveView(ctx: Context) : View(ctx) {
     }
     /** A tone curve needs its ends before the first own point. */
     private fun ends() { if (pts.isEmpty() && !kind.flat) { pts.add(floatArrayOf(0f, 0f)); pts.add(floatArrayOf(1f, 1f)) } else if (pts.isEmpty() && !kind.cyclic) { pts.add(floatArrayOf(0f, .5f)); pts.add(floatArrayOf(1f, .5f)) } else if (pts.isEmpty()) for (i in 0..5) pts.add(floatArrayOf(i / 6f, .5f)) }
+    /** Removes all points when the curve changes nothing. */
     private fun clean() { val d = Spline(pts, kind.cyclic); if ((0..20).all { val x = it / 20f; abs(d.at(x) - if (kind.flat) .5f else x) < 1e-3f }) pts.clear() }
     override fun onTouchEvent(e: MotionEvent): Boolean {
         when (e.actionMasked) {
@@ -128,8 +133,10 @@ class WarpView(ctx: Context) : View(ctx) {
     var warp: ArrayList<FloatArray> = ArrayList(); var onChange: (() -> Unit)? = null; var onDone: (() -> Unit)? = null; /** Colours of the picture, as hue and saturation */ var cloud: FloatArray? = null; set(v) { field = v; invalidate() }
     private val p = Paint(Paint.ANTI_ALIAS_FLAG); private var disc: Bitmap? = null; private var r = 0f; private var cx = 0f; private var cy = 0f; private var at: FloatArray? = null; private var lx = 0f; private var ly = 0f; private val taps = Taps(); private var moved = false
     private val handles = (0 until 12).flatMap { h -> listOf(.4f, .8f).map { floatArrayOf(h / 12f, it) } }
+    /** Shows the handles of a node. */
     fun show(l: ArrayList<FloatArray>) { warp = l; at = null; invalidate() }
     override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) { r = min(w, h) / 2f - dp(10f); cx = w / 2f; cy = h / 2f; val n = 160; val px = IntArray(n * n); for (y in 0 until n) for (x in 0 until n) { val a = (x - n / 2f) / (n / 2f); val b = (n / 2f - y) / (n / 2f); val s = hypot(a, b); if (s <= 1f) px[y * n + x] = Color.HSVToColor(150, floatArrayOf(((Math.toDegrees(Math.atan2(b.toDouble(), a.toDouble())) + 360) % 360).toFloat(), s, .72f)) }; disc = Bitmap.createBitmap(px, n, n, Bitmap.Config.ARGB_8888) }
+    /** Place of a colour on the disc. */
     private fun pos(h: Float, s: Float): PointF { val a = h * 2 * Math.PI; return PointF(cx + (Math.cos(a) * s * r).toFloat(), cy - (Math.sin(a) * s * r).toFloat()) }
     /** Where a colour goes now. */
     private fun moved(h: Float, s: Float): PointF { val w = warp.firstOrNull { it[0] == h && it[1] == s } ?: return pos(h, s); return pos(h + w[2], (s * w[3]).coerceIn(0f, 1.15f)) }

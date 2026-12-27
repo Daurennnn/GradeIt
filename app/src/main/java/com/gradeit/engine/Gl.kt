@@ -17,12 +17,18 @@ class Prog(vert: String, frag: String, val name: String) {
             glAttachShader(id, h); glDeleteShader(h) }
         glLinkProgram(id); val ok = IntArray(1); glGetProgramiv(id, GL_LINK_STATUS, ok, 0); if (ok[0] == 0) throw IllegalStateException("shader $name: " + glGetProgramInfoLog(id))
     }
+    /** Makes this program the active one. */
     fun use() = glUseProgram(id)
     operator fun get(n: String): Int = at.getOrPut(n) { glGetUniformLocation(id, n) }
+    /** Sets a whole number of the shader. */
     fun i(n: String, v: Int) = glUniform1i(this[n], v)
+    /** Sets a number of the shader. */
     fun f(n: String, v: Float) = glUniform1f(this[n], v)
+    /** Sets two numbers. */
     fun f(n: String, a: Float, b: Float) = glUniform2f(this[n], a, b)
+    /** Sets three numbers. */
     fun f(n: String, a: Float, b: Float, c: Float) = glUniform3f(this[n], a, b, c)
+    /** Sets four numbers. */
     fun f(n: String, a: Float, b: Float, c: Float, d: Float) = glUniform4f(this[n], a, b, c, d)
     /** Binds a texture to unit [u] for sampler [n]. */
     fun tex(n: String, u: Int, t: Int, target: Int = GL_TEXTURE_2D) { glActiveTexture(GL_TEXTURE0 + u); glBindTexture(target, t); glUniform1i(this[n], u) }
@@ -37,6 +43,7 @@ class Tex(val w: Int, val h: Int, val format: Int = GL_RGBA16F, target: Boolean 
             val s = glCheckFramebufferStatus(GL_FRAMEBUFFER); if (s != GL_FRAMEBUFFER_COMPLETE) throw IllegalStateException("This phone's graphics chip can't draw into this kind of picture ($s)") } else fbo = 0
     }
     val bytes: Long get() = w.toLong() * h * when (format) { GL_RGBA16F -> 8; GL_R8 -> 1; else -> 4 }
+    /** Gives the memory back. */
     fun free() { glDeleteTextures(1, intArrayOf(id), 0); if (fbo != 0) glDeleteFramebuffers(1, intArrayOf(fbo), 0) }
     companion object {
         fun params(t: Int, wrap: Int = GL_CLAMP_TO_EDGE) { glTexParameteri(t, GL_TEXTURE_MIN_FILTER, GL_LINEAR); glTexParameteri(t, GL_TEXTURE_MAG_FILTER, GL_LINEAR); glTexParameteri(t, GL_TEXTURE_WRAP_S, wrap); glTexParameteri(t, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE) }
@@ -51,9 +58,12 @@ class Tex(val w: Int, val h: Int, val format: Int = GL_RGBA16F, target: Boolean 
 /** Reuses targets of the same size, so nothing is allocated while a video plays. */
 class Pool {
     private val free = ArrayList<Tex>(); private val all = ArrayList<Tex>()
+    /** A picture of this size, used before or new. */
     fun get(w: Int, h: Int, format: Int = GL_RGBA16F): Tex { val i = free.indexOfFirst { it.w == w && it.h == h && it.format == format }; if (i >= 0) return free.removeAt(i); return Tex(w, h, format).also { all.add(it) } }
+    /** Gives a picture back for the next use. */
     fun give(t: Tex?) { if (t != null && t !in free) free.add(t) }
     /** Throws away what isn't in use, for example after the preview changed its size. */
     fun trim(w: Int, h: Int) { val old = free.filter { it.w > w || it.h > h || (it.w * 4 < w && it.w * 64 > w) }; old.forEach { it.free(); all.remove(it) }; free.removeAll(old.toSet()); if (free.size > 24) { free.take(free.size - 24).forEach { it.free(); all.remove(it); free.remove(it) } } }
+    /** Frees all of them. */
     fun clear() { all.forEach { it.free() }; all.clear(); free.clear() }
 }

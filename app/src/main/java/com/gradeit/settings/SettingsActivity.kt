@@ -15,6 +15,7 @@ class SettingsActivity : Activity() {
     override fun onCreate(b: Bundle?) { super.onCreate(b); build() }
     override fun onResume() { super.onResume(); if (::col.isInitialized) build() }
 
+    /** Builds the list of settings. */
     private fun build() {
         Theme.load(this); col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(14f).toInt(), 0, dp(14f).toInt(), dp(40f).toInt()) }
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(0xFF0B0B0B.toInt()); fitsSystemWindows = true; addView(screenHeader("Settings")); addView(ScrollView(this@SettingsActivity).apply { addView(col); isVerticalScrollBarEnabled = false }, LinearLayout.LayoutParams(-1, 0, 1f)) }
@@ -35,15 +36,22 @@ class SettingsActivity : Activity() {
         action("GradeIt ${packageManager.getPackageInfo(packageName, 0).versionName}", "Open source, MIT licence. No ads, no internet permission") {}
         setContentView(root)
     }
+    /** Heading of a group. */
     private fun section(t: String) = col.addView(TextView(this).apply { text = t; textSize = 14f; setTextColor(Theme.accent); setPadding(dp(4f).toInt(), dp(20f).toInt(), 0, dp(6f).toInt()) })
+    /** One line of the settings; [end] = what stands on the right. */
     private fun card(t: String, sub: String?, end: View?, f: () -> Unit) { val l = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(dp(14f).toInt(), dp(12f).toInt(), dp(14f).toInt(), dp(12f).toInt()); setBackgroundColor(Theme.surface); setOnClickListener { f() } }; val v = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }; v.addView(TextView(this).apply { text = t; textSize = 15f; setTextColor(Color.WHITE) }); sub?.let { s -> v.addView(TextView(this).apply { text = s; textSize = 12f; setTextColor(0xFF9A9A9A.toInt()) }) }; l.addView(v, LinearLayout.LayoutParams(0, -2, 1f)); end?.let { l.addView(it) }; col.addView(l, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(2f).toInt() }) }
+    /** A line that does something. */
     private fun action(t: String, sub: String?, f: () -> Unit) = card(t, sub, null, f)
+    /** A line with a switch. */
     private fun toggle(t: String, sub: String?, on: Boolean, f: (Boolean) -> Unit) { val s = Switch(this).apply { isChecked = on; thumbTintList = android.content.res.ColorStateList.valueOf(if (on) Theme.accent else 0xFFBBBBBB.toInt()); trackTintList = android.content.res.ColorStateList.valueOf(Theme.a(0x60)); isClickable = false }; card(t, sub, s) { f(!on); val y = (col.parent as ScrollView).scrollY; build(); (col.parent as ScrollView).let { v -> v.post { v.scrollTo(0, y) } } } }
+    /** A line with a choice of several. */
     private fun choice(t: String, sub: String?, l: List<String>, cur: Int, f: (Int) -> Unit) { val v = TextView(this).apply { text = l.getOrElse(cur) { l[0] }; textSize = 13f; setTextColor(Theme.accent); setPadding(dp(10f).toInt(), dp(6f).toInt(), 0, dp(6f).toInt()) }; card(t, sub, v) { dropdown(v, l, cur) { val y = (col.parent as ScrollView).scrollY; f(it); if (!isFinishing) { build(); (col.parent as ScrollView).let { s -> s.post { s.scrollTo(0, y) } } } } } }
     @Deprecated("Deprecated in Java") override fun onActivityResult(q: Int, r: Int, i: Intent?) { ExportFolder.result(this, q, r, i) }
 }
 
 /** The folder picker, outside the export window. */
 object ExportFolder { private const val Q = 41
+    /** Opens the picker. */
     fun pick(a: Activity) { runCatching { a.startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), Q) }.onFailure { a.pill("This phone has no folder picker") } }
+    /** Remembers the folder that was picked. */
     fun result(a: Activity, q: Int, r: Int, i: Intent?) { val u: Uri = i?.data ?: return; if (q == Q && r == Activity.RESULT_OK) { runCatching { a.contentResolver.takePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION) }; Prefs(a).outTree = u.toString() } } }

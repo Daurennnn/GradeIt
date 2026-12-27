@@ -23,15 +23,20 @@ import kotlin.math.sqrt
  */
 class Tracking(private val ctx: Context, private val clip: Clip, private val win: Win, private val fromMs: Long, private val back: Boolean) {
     val cancel = Cancel(); private val main = Handler(Looper.getMainLooper())
+    /** Starts on its own thread; [done] gets null or what went wrong. */
     fun start(progress: (Float) -> Unit, done: (String?) -> Unit) { Thread({ var err: String? = null; try { run(progress) } catch (e: Cancel.Stopped) {} catch (t: Throwable) { Crash.note("tracking", t); err = "Tracking failed: ${t.message}" }; main.post { done(err) } }, "gradeit-track").start() }
 
+    /** Goes from frame to frame and adds up the movement. */
     private fun run(progress: (Float) -> Unit) {
         val span = if (back) fromMs - clip.inUs / 1000 else clip.end / 1000 - fromMs; if (span <= 0) return; val g = FrameWalker(ctx, clip); val start = win.at(fromMs); val base = lerpOrZero(fromMs); var pose = Pose(base[0], base[1], base[2], base[3]); var prev: Grey? = null; val path = java.util.TreeMap<Long, FloatArray>(); path[fromMs] = pose.arr(); var lost = 0
         g.walk(fromMs, back, cancel) { f, ms -> val p = prev; prev = f; if (p != null) { val w = current(pose); val m = move(p, f, w); if (m == null) { if (++lost > 8) return@walk false } else { lost = 0; pose = Pose(pose.x + m[0], pose.y + m[1], (pose.s * m[2]).coerceIn(.2f, 5f), pose.r + m[3]) }; path[ms] = pose.arr() }; progress((abs(ms - fromMs) / span.toFloat()).coerceIn(0f, 1f)); true }
         if (path.size > 2) main.post { val keep = if (back) win.track.tailMap(fromMs, false) else win.track.headMap(fromMs, false); val all = java.util.TreeMap(keep); all.putAll(path); win.track.clear(); win.track.putAll(all) }; if (start === win) Unit
     }
+    /** Where an earlier track has left the window. */
     private fun lerpOrZero(ms: Long) = if (win.track.isEmpty()) floatArrayOf(0f, 0f, 1f, 0f) else lerp(win.track, ms)
+    /** Position, size and turning. */
     private class Pose(val x: Float, val y: Float, val s: Float, val r: Float) { fun arr() = floatArrayOf(x, y, s, r) }
+    /** The window at a position. */
     private fun current(p: Pose): Win { val w = win.copy(); w.track.clear(); w.track[0] = p.arr(); return w.at(0) }
 
     companion object {
@@ -61,7 +66,9 @@ class Tracking(private val ctx: Context, private val clip: Clip, private val win
 
 /** A small grey picture, 0..1. */
 class Grey(val w: Int, val h: Int, val v: FloatArray) { operator fun get(x: Int, y: Int) = v[y * w + x]
+    /** Brightness between four points. */
     fun at(x: Float, y: Float): Float { val i = x.toInt().coerceIn(0, w - 2); val j = y.toInt().coerceIn(0, h - 2); val a = x - i; val b = y - j; val o = j * w + i; return (v[o] * (1 - a) + v[o + 1] * a) * (1 - b) + (v[o + w] * (1 - a) + v[o + w + 1] * a) * b }
+    /** The picture at half size. */
     fun half(): Grey { val a = w / 2; val b = h / 2; return Grey(a, b, FloatArray(a * b) { val x = it % a * 2; val y = it / a * 2; (v[y * w + x] + v[y * w + x + 1] + v[(y + 1) * w + x] + v[(y + 1) * w + x + 1]) / 4 }) } }
 
 /** Goes through a video frame by frame without the screen, forwards or backwards, and hands out small grey pictures. */

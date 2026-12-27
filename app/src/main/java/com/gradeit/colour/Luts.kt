@@ -120,7 +120,9 @@ class CubeLut(val name: String, val n: Int, val data: FloatArray) {
 /** The person's LUT collection, kept inside the app as .cube files, in folders by "/" in the name. */
 object Luts {
     private val cache = HashMap<String, CubeLut>()
+    /** Folder of the imported LUTs. */
     private fun dir(ctx: Context) = File(ctx.filesDir, "luts").apply { mkdirs() }
+    /** Their names in order. */
     fun names(ctx: Context): List<String> = dir(ctx).listFiles()?.filter { it.name.endsWith(".cube") }?.map { it.name.removeSuffix(".cube") }?.sortedBy { it.lowercase() } ?: emptyList()
     /** A LUT by name, null when it is missing or damaged. */
     fun load(ctx: Context, name: String): CubeLut? = synchronized(cache) { cache[name] ?: runCatching { CubeLut.parse(name, File(dir(ctx), "$name.cube").readText()) }.getOrNull()?.also { cache[name] = it } }
@@ -133,6 +135,8 @@ object Luts {
     /** .cube text of a table; [n] points per side, red changing fastest. */
     fun text(title: String, n: Int, d: FloatArray): String { val sb = StringBuilder(d.size * 9).append("TITLE \"").append(title.replace('"', ' ')).append("\"\nLUT_3D_SIZE ").append(n).append('\n')
         for (i in d.indices) sb.append(String.format(java.util.Locale.US, "%.6f", d[i])).append(if (i % 3 == 2) '\n' else ' '); return sb.toString() }
+    /** Keeps a LUT in the app. */
     fun save(ctx: Context, l: CubeLut) { File(dir(ctx), "${l.name}.cube").writeText(text(l.name, l.n, l.data)); synchronized(cache) { cache.remove(l.name) } }
+    /** Deletes a LUT. */
     fun delete(ctx: Context, name: String) { File(dir(ctx), "$name.cube").delete(); synchronized(cache) { cache.remove(name) } }
 }

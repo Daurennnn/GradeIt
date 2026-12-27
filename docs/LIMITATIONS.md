@@ -1,6 +1,6 @@
 # Limitations, and what to work on next
 
-An honest list. If you want to help, start here. **State: version 0.1.**
+An honest list. If you want to help, start here. **State: version 0.2.**
 
 Difficulty: 🟢 a good first task · 🟡 needs some time · 🔴 hard · ⛔ can't be solved by an app
 
@@ -14,10 +14,9 @@ The app was only run on an Android 10 emulator without a real graphics chip, har
 |---|---|---|
 | Samsung Log needs Samsung's own LUT; exposure and tone curve before it can't be exact | `Source.SAMSUNG_LOG`; Samsung publishes no formula with free terms | 🟢 as soon as there is one |
 | vivo Log and Huawei's formats are missing | makers don't publish the numbers | 🟢 as soon as there are any |
-| Log isn't recognised by itself | few files carry a mark | 🟡 read Apple's and Samsung's metadata |
+| Log isn't recognised by itself; the app only gives a hint | few files carry a mark | 🟡 read Apple's and Samsung's metadata |
 | The primaries of Apple Wide Gamut (Apple Log 2) weren't checked against Apple's paper | `Gamut.APPLE_WIDE` | 🟢 |
 | 10-bit video goes through Android's own conversion to RGB, which rounds to 8 or 10 bits depending on the phone | `Stage`, `Exporter`: `SurfaceTexture` | 🔴 decode to `ImageReader` with P010 |
-| Strong colours are clipped, not compressed, when they don't fit into Rec.709 | `final.glsl` | 🟡 gamut compression |
 
 ## Tools
 
@@ -45,5 +44,5 @@ The app was only run on an Android 10 emulator without a real graphics chip, har
 | Limitation | Where | Difficulty |
 |---|---|---|
 | HDR is shown as a normal picture | `Egl`: needs a 10-bit surface with an HDR dataspace | 🟡 |
-| Photos are shown with at most 2560 pixels, so sharpening and noise reduction can't be judged at 100 % on larger ones | `Stage.STILL` | 🟡 load the visible part in full size |
+| RAW photos are shown with half their pixels, others with at most 4096, so sharpening and noise can't be judged at 100 % on larger ones | `Stage.STILL`, `RawPhoto.light` | 🟡 load the visible part in full size |
 | Only one picture at a time, no comparison with another clip | `EditorActivity` | 🟡 |

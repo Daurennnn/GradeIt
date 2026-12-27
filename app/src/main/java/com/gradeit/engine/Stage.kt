@@ -25,6 +25,7 @@ import kotlin.math.roundToInt
  * wheel never waits for the picture.
  */
 class Stage(private val ctx: Context, private val l: Listener) {
+    /** What the editor is told. */
     interface Listener {
         /** A small copy of the finished picture, for the scopes: ARGB. */
         fun onScope(px: IntArray, w: Int, h: Int)
@@ -47,32 +48,41 @@ class Stage(private val ctx: Context, private val l: Listener) {
     @Volatile private var posMs = 0L
     private var frameNo = 0
 
+    /** Runs something on the graphics thread; an error is shown, not fatal. */
     private fun run(f: () -> Unit) = gl.post { try { f() } catch (t: Throwable) { Crash.note("preview", t); main.post { l.onError(t.message ?: "the preview has failed") } } }
+    /** Makes the graphics context when it is first needed. */
     private fun ready(): Pipeline { if (egl == null) { egl = Egl(); pipe = Pipeline(ctx) }; return pipe!! }
 
     // ---------------- from the screen ----------------
 
+    /** The place on the screen to draw to, or null. */
     fun surface(s: SurfaceTexture?, w: Int, h: Int) = run { ready(); val e = egl!!; win?.let { e.drop(it) }; win = null; if (s != null) { win = e.window(Surface(s)); winW = w; winH = h; draw() } }
     /** The surface is about to go: waits until nothing draws to it any more. */
     fun surfaceGone() { val c = java.util.concurrent.CountDownLatch(1); gl.postAtFrontOfQueue { win?.let { e -> runCatching { egl!!.drop(e) } }; win = null; c.countDown() }; c.await(800, java.util.concurrent.TimeUnit.MILLISECONDS) }
 
     /** New settings: draws again as soon as the graphics thread is free, once for several changes in a row. */
     fun show(g: Grade, i: Input, q: Geo, k: Look2 = look) { grade = g.copy(); input = i.copy(); geo = q; look = k; request() }
+    /** Another view of the same picture. */
     fun show(k: Look2) { look = k; request() }
     @Volatile private var asked = false
+    /** Asks for one drawing, however many changes there were. */
     private fun request() { if (!asked) { asked = true; run { asked = false; draw() } } }
 
     /** Opens a clip. [proxy] = smaller stand-in for a video, used only for looking. */
     fun open(c: Clip, proxy: Uri?) { val my = ++stamp; run { closeSource(); clip = c; ready() }
         if (c.video) run { if (my == stamp) openVideo(c, proxy ?: c.uri, my) }
         else Thread { try {
-            if (c.raw) { val p = RawPhoto.open(ctx, c.uri) { it.light(STILL) }; run { if (my == stamp) { upload(p); opened(p.w, p.h) } } }
+            if (c.raw) { val p = RawPhoto.open(ctx, c.uri) { it.light(RAW) }; run { if (my == stamp) { upload(p); opened(p.w, p.h) } } }
             else { val b = Media.photo(ctx, c.uri, STILL); run { if (my == stamp) { still = tex(); GLUtils.texImage2D(GL_TEXTURE_2D, 0, b, 0); Tex.params(GL_TEXTURE_2D); opened(b.width, b.height) }; b.recycle() } }
         } catch (t: Throwable) { Crash.note("open ${c.name}", t); main.post { if (my == stamp) l.onError("Can't open ${c.name}: ${if (t is OutOfMemoryError) "not enough memory" else t.message}") } } }.start() }
+    /** A new texture. */
     private fun tex(): Int { val a = IntArray(1); glGenTextures(1, a, 0); glBindTexture(GL_TEXTURE_2D, a[0]); return a[0] }
+    /** Puts a developed RAW photo on the graphics chip. */
     private fun upload(p: Light) { still = tex(); val b = java.nio.ByteBuffer.allocateDirect(p.px.size * 2).order(java.nio.ByteOrder.nativeOrder()); b.asShortBuffer().put(p.px); glPixelStorei(GL_UNPACK_ALIGNMENT, 2); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA16F, p.w, p.h, 0, GL_RGBA, GL_HALF_FLOAT, b); Tex.params(GL_TEXTURE_2D) }
+    /** The first picture is there. */
     private fun opened(w: Int, h: Int) { srcW = w; srcH = h; hasFrame = true; main.post { l.onReady(w, h) }; draw() }
 
+    /** Starts the player that puts video frames into a texture. */
     private fun openVideo(c: Clip, uri: Uri, my: Int) {
         ext = Tex.external(); val t = SurfaceTexture(ext); st = t; t.setOnFrameAvailableListener({ if (my == stamp) { hasFrame = true; frame() } }, gl); val s = Surface(t); surf = s; srcW = c.w; srcH = c.h
         val p = MediaPlayer(); player = p; p.setSurface(s)
@@ -85,30 +95,35 @@ class Stage(private val ctx: Context, private val l: Listener) {
         if (uri.scheme == "file") p.setDataSource(uri.path) else ctx.contentResolver.openFileDescriptor(uri, "r")!!.use { p.setDataSource(it.fileDescriptor) }
         p.prepareAsync()
     }
+    /** Frees everything of the last clip. */
     private fun closeSource() { playing = false; hasFrame = false; seeking = false; nextSeek = -1; posMs = 0; player?.let { p -> runCatching { p.setSurface(null) }; p.release() }; player = null; surf?.release(); surf = null; st?.release(); st = null
         if (still != 0) glDeleteTextures(1, intArrayOf(still), 0); if (ext != 0) glDeleteTextures(1, intArrayOf(ext), 0); still = 0; ext = 0 }
 
     // ---- moving through a video: one seek at a time, always the newest wish
     private var seeking = false; private var nextSeek = -1L
+    /** Goes to a moment. */
     fun seek(ms: Long) = run { posMs = ms; if (seeking) nextSeek = ms else seekNow(ms) }
+    /** Tells the player; answers come in setOnSeekCompleteListener. */
     private fun seekNow(ms: Long) { val p = player ?: return; seeking = true; runCatching { p.seekTo(ms, MediaPlayer.SEEK_CLOSEST) }.onFailure { seeking = false } }
+    /** Plays or stops. */
     fun play(on: Boolean) = run { val p = player ?: return@run; runCatching { if (on) { p.start(); playing = true } else { p.pause(); playing = false; posMs = p.currentPosition.toLong(); main.post { l.onTime(posMs, false) }; draw() } } }
-    var loopFrom = 0L; var loopTo = 0L
-    private fun frame() { val t = st ?: return; t.updateTexImage(); val p = player; if (p != null && playing) { posMs = runCatching { p.currentPosition.toLong() }.getOrDefault(posMs); main.post { l.onTime(posMs, true) }
-        if (loopTo > loopFrom && posMs >= loopTo) seek(loopFrom) }
+    /** A new video frame has arrived. */
+    private fun frame() { val t = st ?: return; t.updateTexImage(); val p = player; if (p != null && playing) { posMs = runCatching { p.currentPosition.toLong() }.getOrDefault(posMs); main.post { l.onTime(posMs, true) } }
         frameNo++; if (playing || !asked) draw() }
 
     // ---------------- drawing ----------------
 
     /** Size the nodes work at: as large as the preview needs, times the chosen quality. */
-    private fun workSize(w: Int, h: Int): Pair<Int, Int> { val q = if (quality == 0) auto else quality; val zoom = 1 / min(look.crop[2], look.crop[3]); val need = max(winW, winH) * zoom / q; val k = min(1f, min(need, 3000f) / max(w, h)); return max(2, (w * k).roundToInt()) to max(2, (h * k).roundToInt()) }
+    private fun workSize(w: Int, h: Int): Pair<Int, Int> { val q = if (quality == 0) auto else quality; val zoom = 1 / min(look.crop[2], look.crop[3]); val need = max(winW, winH) * zoom / q; val k = min(1f, min(need, STILL.toFloat()) / max(w, h)); return max(2, (w * k).roundToInt()) to max(2, (h * k).roundToInt()) }
 
+    /** The present picture with its turning and cropping. */
     private fun source(): Frame? { val c = clip ?: return null; if (!hasFrame) return null; val (w, h) = geo.size(srcW, srcH); val m = geo.matrix(srcW, srcH)
         if (!c.video) return Frame(still, false, m, w, h, 0, 1)
         val s = FloatArray(16); st!!.getTransformMatrix(s); val flip = FloatArray(16); android.opengl.Matrix.setIdentityM(flip, 0); flip[5] = -1f; flip[13] = 1f          // video textures count rows from the bottom
         val a = FloatArray(16); android.opengl.Matrix.multiplyMM(a, 0, s, 0, flip, 0); val b = FloatArray(16); android.opengl.Matrix.multiplyMM(b, 0, a, 0, m, 0); return Frame(ext, true, b, w, h, posMs, frameNo) }
 
     private var lastScope = 0L
+    /** Draws the picture and, not too often, the scopes. */
     private fun draw() {
         val e = egl ?: return; val p = pipe ?: return; val f = source() ?: return; val s = win ?: return; val t0 = SystemClock.elapsedRealtimeNanos(); e.use(s); val (w, h) = workSize(f.w, f.h); val g = grade; val i = input; val k = look
         val src = p.input(f, i, w, h); val (pic, key) = if (k.bypass) src to null else p.nodes(src, g, i, f.ms, f.number, k.node)
@@ -137,14 +152,17 @@ class Stage(private val ctx: Context, private val l: Listener) {
     /** Runs something that needs the pipeline, on the graphics thread. */
     fun withPipe(f: (Pipeline) -> Unit) = run { val p = ready(); if (win == null) egl!!.idle() else egl!!.use(win!!); f(p) }
 
+    /** The present moment in ms. */
     fun position() = posMs
+    /** Ends the thread and frees everything. */
     fun close() { stamp++; gl.post { runCatching { closeSource(); pipe?.close(); win?.let { egl?.drop(it) }; win = null; egl?.close() }; egl = null; pipe = null; thread.quitSafely() } }
 
-    companion object { /** Longest side of a photo in the preview. The export always uses the full file. */ const val STILL = 2560 }
+    companion object { /** Longest side of a photo in the preview. The export always uses the full file. */ const val STILL = 4096; /** The same for RAW, which is slower to develop */ const val RAW = 2560 }
 }
 
 /** Graded pictures as bitmaps. */
 object Shots {
+    /** Draws a frame and reads it back as a bitmap. */
     fun make(p: Pipeline, f: Frame, g: Grade, i: Input, side: Int): Bitmap { val k = min(1f, side.toFloat() / max(f.w, f.h)); val w = max(2, (f.w * k).roundToInt()); val h = max(2, (f.h * k).roundToInt()); val t = p.pool.get(w, h, GL_RGBA8)
         p.render(f, g, i, Look2(), w, h, t.fbo, w, h, false); val b = p.read(t); p.pool.give(t); return Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).apply { copyPixelsFromBuffer(b) } }
 }

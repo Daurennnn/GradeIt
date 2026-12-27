@@ -11,4 +11,4 @@ It can only read files you add or share with it. **On your phone** the app keeps
 
 **Error reports** contain app version, phone model, Android version and the place in the code. They leave the phone only if you share them.
 
-**Exported photos** keep date, camera and place of the original, unless you switch off *Keep photo details*.
+**Exported photos** keep date, camera and (if Android hands it on) place of the original, unless you switch off *Keep photo details*.

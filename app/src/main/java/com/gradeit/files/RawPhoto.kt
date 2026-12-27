@@ -28,7 +28,9 @@ class RawPhoto private constructor(private val ch: FileChannel) {
         fun int(i: Int = 0) = num(i).toInt()
         fun all() = DoubleArray(n) { num(it) }
     }
+    /** Reads a part of the file. */
     private fun bytes(off: Long, n: Int): ByteBuffer { require(n in 0..400_000_000) { "damaged file" }; val b = ByteBuffer.allocate(n); while (b.hasRemaining()) if (ch.read(b, off + b.position()) < 0) break; b.flip(); return b.order(bo) }
+    /** Reads a directory: field number → content. */
     private fun ifd(off: Long): Map<Int, Tag> { val n = bytes(off, 2).getShort(0).toInt() and 0xFFFF; val b = bytes(off + 2, 12 * n)
         return (0 until n).associate { i -> val o = 12 * i; val v = ByteBuffer.wrap(ByteArray(4) { b.get(o + 8 + it) }).order(bo); (b.getShort(o).toInt() and 0xFFFF) to Tag(b.getShort(o + 2).toInt(), b.getInt(o + 4), v) } }
 
@@ -69,6 +71,7 @@ class RawPhoto private constructor(private val ch: FileChannel) {
     /** Lens shading tables (GainMap in OpcodeList2), one per Bayer position. */
     private class Shade(val rows: Int, val cols: Int, val v: FloatArray) { fun at(u: Float, t: Float): Float { val x = u * (cols - 1); val y = t * (rows - 1); val i = x.toInt().coerceIn(0, cols - 2); val j = y.toInt().coerceIn(0, rows - 2); val a = x - i; val b = y - j; val o = j * cols + i
         return (v[o] * (1 - a) + v[o + 1] * a) * (1 - b) + (v[o + cols] * (1 - a) + v[o + cols + 1] * a) * b } }
+    /** Reads the lens shading tables. */
     private fun shading(): Array<Shade?> { val s = arrayOfNulls<Shade>(4); val g = raw[51009]?.data?.duplicate()?.order(ByteOrder.BIG_ENDIAN) ?: return s; runCatching { var o = 4
         repeat(g.getInt(0)) { val n = g.getInt(o + 12); if (g.getInt(o) == 9) { val q = o + 16; val top = g.getInt(q); val left = g.getInt(q + 4); val rp = g.getInt(q + 24); val cp = g.getInt(q + 28); val rows = g.getInt(q + 32); val cols = g.getInt(q + 36)
             if (rows > 1 && cols > 1) { val t = Shade(rows, cols, FloatArray(rows * cols) { g.getFloat(q + 76 + 4 * it) }); if (rp == 1 && cp == 1) for (k in 0..3) s[k] = t else s[(top and 1) * 2 + (left and 1)] = t } }; o += 16 + n } }; return s }

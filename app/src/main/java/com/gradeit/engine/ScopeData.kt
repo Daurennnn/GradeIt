@@ -17,6 +17,7 @@ enum class Scope(val label: String, val hint: String) {
 
 /** Counts of a scope as a picture of [w] × [h] points, ready to be drawn. */
 object ScopeMath {
+    /** Brightness of a dot that was hit [n] times. */
     private fun heat(n: Int, gain: Float) = min(255, (sqrt(n * gain) * 34).toInt())
 
     /** [px] = ARGB sample of w0 × h0. [zoom] = 2 magnifies the middle of the vectorscope. */

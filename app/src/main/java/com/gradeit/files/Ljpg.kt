@@ -5,6 +5,7 @@ class Ljpg(private val d: ByteArray, private val from: Int, private val end: Int
     var w = 0; private set; var h = 0; private set; var comps = 0; private set
     private var bits = 0; private var pred = 1; private var pt = 0; private var restart = 0; private var o = from; private var at = 0
     private val tables = arrayOfNulls<ShortArray>(4); private val use = IntArray(4); private val ids = IntArray(4)
+    /** A 16-bit number of the header. */
     private fun u16(i: Int) = ((d[i].toInt() and 255) shl 8) or (d[i + 1].toInt() and 255)
 
     init {
@@ -23,10 +24,13 @@ class Ljpg(private val d: ByteArray, private val from: Int, private val end: Int
         }
         require(comps in 1..4 && w > 0 && h > 0) { "damaged RAW data" }; at = o
     }
+    /** The smaller of two. */
     private fun min(a: Int, b: Int) = if (a < b) a else b
 
     private var acc = 0L; private var nb = 0
+    /** Fetches more bits; a stuffed zero after FF is dropped. */
     private fun fill() { while (nb <= 40) { var v = 0; if (at < end) { v = d[at].toInt() and 255; if (v == 0xFF) { val n = if (at + 1 < end) d[at + 1].toInt() and 255 else 1; if (n == 0) at += 2 else v = 0 } else at++ }; acc = (acc shl 8) or v.toLong(); nb += 8 } }
+    /** Reads one difference. */
     private fun diff(t: ShortArray): Int { if (nb < 32) fill(); val e = t[((acc shr (nb - 16)) and 0xFFFF).toInt()].toInt() and 0xFFFF; nb -= e and 31; val s = e shr 5; if (s == 0) return 0; if (s == 16) return 32768; if (nb < 16) fill(); nb -= s; val v = ((acc shr nb) and ((1L shl s) - 1)).toInt(); return if (v < (1 shl (s - 1))) v - (1 shl s) + 1 else v }
 
     /** All values, row by row, components side by side: w · comps values per row. */

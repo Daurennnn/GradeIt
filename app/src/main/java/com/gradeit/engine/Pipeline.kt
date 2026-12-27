@@ -34,10 +34,12 @@ class Look2(val view: Int = 0, val split: Int = 0, val at: Float = .5f, val dith
  */
 class Pipeline(private val ctx: Context) {
     private val quad: String; private val progs = HashMap<String, Prog>(); val pool = Pool()
+    /** Reads a shader file. */
     private fun asset(n: String) = ctx.assets.open("shaders/$n").bufferedReader().use { it.readText() }
     private val head = "precision highp float; precision highp int; precision highp sampler2D;\n"
     init { quad = asset("quad.vert") }
 
+    /** A shader program, made when it is first needed. [external] = reads video frames. */
     private fun prog(name: String, external: Boolean = false): Prog = progs.getOrPut(if (external) "$name+" else name) {
         val body = asset("$name.glsl"); val cst = if (name == "input" || name == "final") asset("cst.glsl") else ""
         val p = if (name in listOf("node", "key", "nr")) P.header() else ""
@@ -46,11 +48,14 @@ class Pipeline(private val ctx: Context) {
     }
 
     private val vao: Int by lazy { val a = IntArray(1); glGenVertexArrays(1, a, 0); a[0] }
+    /** Fills a target. */
     private fun draw(w: Int, h: Int, fbo: Int) { glBindFramebuffer(GL_FRAMEBUFFER, fbo); glViewport(0, 0, w, h); glDisable(GL_BLEND); glBindVertexArray(vao); glDrawArrays(GL_TRIANGLE_STRIP, 0, 4) }
+    /** Fills a picture. */
     private fun draw(t: Tex) = draw(t.w, t.h, t.fbo)
 
     // ---------------- LUTs and tables, kept on the chip while they don't change ----------------
 
+    /** A small texture and what it was made from. */
     private class Small(val id: Int, var stamp: Any?)
     private val luts = HashMap<String, Pair<Int, Any>>()
     /** 3D texture of a LUT; 0 when it is missing. */
@@ -61,6 +66,7 @@ class Pipeline(private val ctx: Context) {
         luts[name] = a[0] to l; return a[0]
     }
     private val tables = HashMap<String, Small>()
+    /** A table as a texture; made again only when [stamp] has changed. */
     private fun table(key: String, w: Int, h: Int, stamp: Any, wrap: Int, make: () -> FloatArray): Int {
         val t = tables.getOrPut(key) { val a = IntArray(1); glGenTextures(1, a, 0); Small(a[0], null) }
         if (t.stamp != stamp) { t.stamp = stamp; glBindTexture(GL_TEXTURE_2D, t.id); glPixelStorei(GL_UNPACK_ALIGNMENT, 2); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA16F, w, h, 0, GL_RGBA, GL_HALF_FLOAT, Tex.half(make())); Tex.params(GL_TEXTURE_2D, wrap) }
@@ -82,8 +88,10 @@ class Pipeline(private val ctx: Context) {
 
     /** While a strip of a large photo is made: its top and height in the whole picture (0..1), and the size of the whole picture. */
     private var tile: FloatArray? = null
+    /** Size of the whole picture, also while only a strip of it is made. */
     private fun full(t: Tex) = tile?.let { floatArrayOf(it[2], it[3]) } ?: floatArrayOf(t.w.toFloat(), t.h.toFloat())
 
+    /** Hands a colour space transform to the shader. */
     private fun cst(p: Prog, c: Cst) {
         fun set(n: String, v: Curve) { p.i("c$n", v.kind); val k = v.k; p.f("c${n}A", k[0].toFloat(), k[1].toFloat(), k[2].toFloat(), k[3].toFloat()); p.f("c${n}B", k[4].toFloat(), k[5].toFloat(), k[6].toFloat(), k[7].toFloat()) }
         set("In", c.inCurve); set("Out", c.outCurve); p.f("cOutLow", if (c.outCurve.isLog) c.outCurve.decode(c.outCurve.k[4]).toFloat() else 0f)
@@ -112,12 +120,15 @@ class Pipeline(private val ctx: Context) {
         val r = v[P.Q_BLUR.ordinal]; if (r <= 0f) return t; val s = blur(t, r * r * full(src)[1] * .05f + .5f); pool.give(t); return s
     }
     private var blankId = 0
+    /** An empty picture, for steps that aren't used. */
     private fun blank(): Int { if (blankId == 0) { val a = IntArray(1); glGenTextures(1, a, 0); blankId = a[0]; glBindTexture(GL_TEXTURE_2D, blankId); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, ByteBuffer.allocateDirect(4)); Tex.params(GL_TEXTURE_2D) }; return blankId }
     private var blank3 = 0
+    /** An empty LUT, for nodes without one. */
     private fun blankLut(): Int { if (blank3 == 0) { val a = IntArray(1); glGenTextures(1, a, 0); blank3 = a[0]; glBindTexture(GL_TEXTURE_3D, blank3); glTexImage3D(GL_TEXTURE_3D, 0, GL_RGBA, 1, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, ByteBuffer.allocateDirect(4)); Tex.params(GL_TEXTURE_3D) }; return blank3 }
 
     /** The curve the nodes see, which decides how much the signal changes per stop. */
     private fun working(i: Input): Curve = if (i.source == Source.RAW) (if (i.first) i.target.curve else Curve.DI) else if (i.first && i.source.flat) i.target.curve else i.source.curve
+    /** How much the signal changes when the light doubles; 0 for normal pictures. */
     private fun perStop(c: Curve): Float = if (c.isLog) (c.encode(.36) - c.encode(.18)).toFloat() else if (c == Curve.PQ || c == Curve.HLG) .08f else 0f
 
     /** First step: the clip as the nodes get it, w × h. */

@@ -13,10 +13,12 @@ class Win(var shape: Shape = Shape.CIRCLE, var x: Float = .5f, var y: Float = .5
           var invert: Boolean = false, var subtract: Boolean = false, var opacity: Float = 1f, var on: Boolean = true, val pts: ArrayList<FloatArray> = ArrayList(),
           /** Path of the tracker: time in ms → shift x, y, size factor, turn in degrees, against the window as drawn. */
           val track: java.util.TreeMap<Long, FloatArray> = java.util.TreeMap()) {
+    /** A copy that can be changed on its own. */
     fun copy() = Win(shape, x, y, w, h, rot, soft, invert, subtract, opacity, on, ArrayList(pts.map { it.copyOf() }), java.util.TreeMap(track))
     /** The window at a time of the clip, moved by its tracked path. */
     fun at(ms: Long): Win { if (track.isEmpty()) return this; val t = lerp(track, ms); return copy().also { it.x = x + t[0]; it.y = y + t[1]; it.w = w * t[2]; it.h = h * t[2]; it.rot = rot + t[3]
         if (t[2] != 1f || t[3] != 0f) it.pts.forEachIndexed { i, p -> val a = Math.toRadians(t[3].toDouble()); val c = Math.cos(a).toFloat(); val s = Math.sin(a).toFloat(); it.pts[i] = floatArrayOf((p[0] * c - p[1] * s) * t[2], (p[0] * s + p[1] * c) * t[2]) } } }
+    /** As text for the file. */
     fun toJson() = JSONObject().put("s", shape.name).put("x", x.toDouble()).put("y", y.toDouble()).put("w", w.toDouble()).put("h", h.toDouble()).put("r", rot.toDouble()).put("f", soft.toDouble())
         .put("i", invert).put("m", subtract).put("o", opacity.toDouble()).put("on", on).put("p", points(pts)).put("t", JSONArray().apply { track.forEach { (k, v) -> put(JSONArray().put(k).apply { v.forEach { put(it.toDouble()) } }) } })
     companion object {
@@ -34,6 +36,7 @@ class Node(var name: String = "", var on: Boolean = true, var join: Join = Join.
            val keys: java.util.TreeMap<P, java.util.TreeMap<Long, FloatArray>> = java.util.TreeMap()) {
     operator fun get(p: P) = v[p.ordinal]
     operator fun set(p: P, x: Float) { v[p.ordinal] = x.coerceIn(p.min, p.max) }
+    /** Whether one of these controls does something. */
     fun has(vararg p: P) = p.any { v[it.ordinal] != it.def || it in keys }
     /** All values at a time of the clip. */
     fun at(ms: Long): FloatArray { if (keys.isEmpty()) return v; val o = v.copyOf(); keys.forEach { (p, m) -> if (m.isNotEmpty()) o[p.ordinal] = lerp(m, ms)[0] }; return o }
@@ -42,6 +45,7 @@ class Node(var name: String = "", var on: Boolean = true, var join: Join = Join.
     val selects: Boolean get() = v[P.Q_ON.ordinal] > .5f || wins.any { it.on }
     /** A copy the graphics thread can read while the person goes on changing this one. */
     fun copy() = Node(name, on, join, mix, v.copyOf(), lut, Array(curves.size) { c -> ArrayList(curves[c].map { it.copyOf() }) }, ArrayList(warp.map { it.copyOf() }), ArrayList(wins.map { it.copy() }), java.util.TreeMap<P, java.util.TreeMap<Long, FloatArray>>().apply { this@Node.keys.forEach { (k, m) -> put(k, java.util.TreeMap(m)) } })
+    /** As text for the file; only what differs from the start. */
     fun toJson(): JSONObject {
         val vals = JSONObject(); for (p in P.ALL) if (v[p.ordinal] != p.def) vals.put(p.name, v[p.ordinal].toDouble())
         val cs = JSONObject(); for (c in Cv.ALL) if (curves[c.ordinal].isNotEmpty()) cs.put(c.name, points(curves[c.ordinal]))
@@ -64,8 +68,10 @@ class Node(var name: String = "", var on: Boolean = true, var join: Join = Join.
 
 /** A whole grade: the nodes in order. */
 class Grade(val nodes: ArrayList<Node> = arrayListOf(Node())) {
+    /** A copy that can be changed on its own. */
     fun copy() = Grade(ArrayList(nodes.map { it.copy() }))
     val touched: Boolean get() = nodes.any { !it.idle || it.selects }
+    /** As text for the file. */
     fun toJson() = JSONObject().put("nodes", JSONArray().apply { nodes.forEach { put(it.toJson()) } })
     companion object {
         fun from(o: JSONObject): Grade { val a = o.optJSONArray("nodes") ?: JSONArray(); return Grade(ArrayList((0 until a.length()).map { Node.from(a.getJSONObject(it)) }).apply { if (isEmpty()) add(Node()) }) }
@@ -77,12 +83,14 @@ class Input(var source: Source = Source.SDR, /** true: made normal before the fi
             var target: Target = Target.REC709, /** Stops, applied to light */ var exposure: Float = 0f, var temp: Float = 0f, var tint: Float = 0f,
             /** A camera maker's LUT used instead of the formula. */ var lut: String = "") {
     fun copy() = Input(source, first, tone, target, exposure, temp, tint, lut)
+    /** As text for the file. */
     fun toJson() = JSONObject().put("s", source.name).put("f", first).put("t", tone).put("o", target.name).put("e", exposure.toDouble()).put("tp", temp.toDouble()).put("ti", tint.toDouble()).put("l", lut)
     companion object { fun from(o: JSONObject) = Input(pick(o.optString("s"), Source.SDR), o.optBoolean("f"), o.optBoolean("t", true), pick(o.optString("o"), Target.REC709), o.f("e"), o.f("tp"), o.f("ti"), o.optString("l")) }
 }
 
 /** Points as lists of numbers. */
 fun points(l: List<FloatArray>) = JSONArray().apply { l.forEach { p -> put(JSONArray().apply { p.forEach { put(it.toDouble()) } }) } }
+/** Reads a list of points. */
 fun points(a: JSONArray?): ArrayList<FloatArray> = ArrayList<FloatArray>().apply { if (a != null) for (i in 0 until a.length()) { val r = a.getJSONArray(i); add(FloatArray(r.length()) { r.getDouble(it).toFloat() }) } }
 /** A number from JSON. */
 fun JSONObject.f(k: String, d: Float = 0f) = optDouble(k, d.toDouble()).toFloat()
@@ -107,6 +115,7 @@ class Spline(pts: List<FloatArray>, cyclic: Boolean = false) {
         if (n > 1) { val d = FloatArray(n - 1) { (y[it + 1] - y[it]) / (x[it + 1] - x[it]) }
             m[0] = d[0]; m[n - 1] = d[n - 2]; for (i in 1 until n - 1) m[i] = if (d[i - 1] * d[i] <= 0) 0f else { val a = x[i + 1] - x[i]; val b = x[i] - x[i - 1]; 3 * (a + b) / ((2 * a + b) / d[i - 1] + (a + 2 * b) / d[i]) } }
     }
+    /** Height of the curve at [t]. */
     fun at(t: Float): Float {
         val n = x.size; if (n == 0) return t; if (n == 1) return y[0]; if (t <= x[0]) return y[0]; if (t >= x[n - 1]) return y[n - 1]
         var i = 0; while (x[i + 1] < t) i++; val h = x[i + 1] - x[i]; val s = (t - x[i]) / h; val s2 = s * s; val s3 = s2 * s

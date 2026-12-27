@@ -17,9 +17,12 @@ class ScopeView(ctx: Context) : View(ctx) {
     var onHist: ((IntArray) -> Unit)? = null
     private var pics = arrayOfNulls<Bitmap>(4); private val work = Executors.newSingleThreadExecutor { r -> Thread(r, "gradeit-scopes") }; private var last: Triple<IntArray, Int, Int>? = null; @Volatile private var waiting = false
     private val p = Paint(Paint.ANTI_ALIAS_FLAG); private val t = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x90FFFFFF.toInt(); textSize = dp(8.5f) }; private val tc = Paint(t).apply { textAlign = Paint.Align.CENTER }
+    /** Area of scope number [i]. */
     private fun box(i: Int): RectF { val g = dp(3f); val n = kinds.size; val cols = if (height > width * 1.1f && n > 1) 1 else if (n == 4 && height > width * .5f) 2 else n; val rows = (n + cols - 1) / cols; val w = (width - g * (cols + 1)) / cols; val h = (height - g * (rows + 1)) / rows; val x = g + (i % cols) * (w + g); val y = g + (i / cols) * (h + g); return RectF(x, y, x + w, y + h) }
 
+    /** Takes a new small copy of the picture. */
     fun feed(px: IntArray, w: Int, h: Int) { last = Triple(px, w, h); again() }
+    /** Counts again on the background thread; skips pictures while it is still busy. */
     private fun again() { if (waiting || width == 0 || work.isShutdown) return; waiting = true; val ks = kinds; val sizes = ks.indices.map { box(it) }; val z = if (zoom) 2 else 1
         work.execute { waiting = false; val (px, w, h) = last ?: return@execute
             val r = ks.mapIndexed { i, k -> val b = sizes[i]; val bw = (b.width() / 2).toInt().coerceIn(16, 420); val bh = (b.height() / 2).toInt().coerceIn(16, 256); Bitmap.createBitmap(ScopeMath.make(k, px, w, h, bw, bh, z), bw, bh, Bitmap.Config.ARGB_8888) }
