@@ -376,13 +376,13 @@ this file, improve the comment in the code instead. For the ideas behind it, rea
 
 - [`class Egl(ten: Boolean = false, share: EGLContext = EGL14.EGL_NO_CONTEXT)`](../app/src/main/java/com/gradeit/engine/Egl.kt#L12): An OpenGL ES 3 context without a screen, plus the surfaces it draws to: the preview or a video encoder. [ten] = 10 bits per colour.
   - [`window(s: Surface, hdr: Int = 0): EGLSurface`](../app/src/main/java/com/gradeit/engine/Egl.kt#L24): A target on a screen surface or encoder. [hdr] = 0 normal, 1 HLG, 2 PQ: tells the receiver what the numbers mean, where the phone knows how to.
-  - [`plain(s: Surface): EGLSurface`](../app/src/main/java/com/gradeit/engine/Egl.kt#L28)
-  - [`use(s: EGLSurface)`](../app/src/main/java/com/gradeit/engine/Egl.kt#L30): Draws to this target from now on.
-  - [`idle()`](../app/src/main/java/com/gradeit/engine/Egl.kt#L32): Keeps the context alive without a surface.
-  - [`time(s: EGLSurface, ns: Long)`](../app/src/main/java/com/gradeit/engine/Egl.kt#L34): Time stamp of the next frame, for encoders.
-  - [`show(s: EGLSurface)`](../app/src/main/java/com/gradeit/engine/Egl.kt#L36): Shows what was drawn, or hands it to the encoder.
-  - [`drop(s: EGLSurface)`](../app/src/main/java/com/gradeit/engine/Egl.kt#L38): Gives a target up.
-  - [`close()`](../app/src/main/java/com/gradeit/engine/Egl.kt#L40): Ends the context.
+  - [`plain(s: Surface): EGLSurface`](../app/src/main/java/com/gradeit/engine/Egl.kt#L29): The same without saying what the numbers mean.
+  - [`use(s: EGLSurface)`](../app/src/main/java/com/gradeit/engine/Egl.kt#L31): Draws to this target from now on.
+  - [`idle()`](../app/src/main/java/com/gradeit/engine/Egl.kt#L33): Keeps the context alive without a surface.
+  - [`time(s: EGLSurface, ns: Long)`](../app/src/main/java/com/gradeit/engine/Egl.kt#L35): Time stamp of the next frame, for encoders.
+  - [`show(s: EGLSurface)`](../app/src/main/java/com/gradeit/engine/Egl.kt#L37): Shows what was drawn, or hands it to the encoder.
+  - [`drop(s: EGLSurface)`](../app/src/main/java/com/gradeit/engine/Egl.kt#L39): Gives a target up.
+  - [`close()`](../app/src/main/java/com/gradeit/engine/Egl.kt#L41): Ends the context.
 
 ## ScopeData.kt
 

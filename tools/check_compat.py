@@ -48,6 +48,7 @@ flush()
 man = open(os.path.join(ROOT, "app/src/main/AndroidManifest.xml")).read()
 A = "{http://schemas.android.com/apk/res/android}"
 for f in ET.fromstring(man).iter("uses-feature"):
+    if f.get(A + "glEsVersion"): continue          # OpenGL ES 3: every phone with Android 10 has it
     if f.get(A + "required", "true") == "true" and f.get(A + "name") != "android.hardware.camera.any":
         problems.append("manifest requires " + str(f.get(A + "name")))
 libs = [n for n in zipfile.ZipFile(APK).namelist() if n.startswith("lib/")]

@@ -25,6 +25,7 @@ class Egl(ten: Boolean = false, share: EGLContext = EGL14.EGL_NO_CONTEXT) {
         val space = if (hdr == 1 && "EGL_EXT_gl_colorspace_bt2020_hlg" in names) 0x3540 else if (hdr == 2 && "EGL_EXT_gl_colorspace_bt2020_pq" in names) 0x3340 else 0
         if (space != 0) { val w = EGL14.eglCreateWindowSurface(display, config, s, intArrayOf(0x309D, space, EGL14.EGL_NONE), 0); if (w != null && w != EGL14.EGL_NO_SURFACE) return w; EGL14.eglGetError() }
         return plain(s) }
+    /** The same without saying what the numbers mean. */
     private fun plain(s: Surface): EGLSurface = EGL14.eglCreateWindowSurface(display, config, s, intArrayOf(EGL14.EGL_NONE), 0).also { check(it != EGL14.EGL_NO_SURFACE) { "can't draw to this surface" } }
     /** Draws to this target from now on. */
     fun use(s: EGLSurface) = EGL14.eglMakeCurrent(display, s, s, context)
