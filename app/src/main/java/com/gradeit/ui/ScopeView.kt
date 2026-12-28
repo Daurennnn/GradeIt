@@ -13,12 +13,15 @@ class ScopeView(ctx: Context) : View(ctx) {
     var kinds: List<Scope> = listOf(Scope.WAVE, Scope.VECTOR); set(v) { field = v; pics = arrayOfNulls(4); again() }
     var zoom = false; set(v) { field = v; again() }
     var onPick: ((Int) -> Unit)? = null
+    /** The + at the right edge, there while fewer than four scopes are shown. */
+    var onAdd: (() -> Unit)? = null
+    private val plus get() = if (kinds.size < 4) dp(26f) else 0f
     /** Counts of the last picture for the curve editor: red, green, blue, 64 steps each. */
     var onHist: ((IntArray) -> Unit)? = null
     private var pics = arrayOfNulls<Bitmap>(4); private val work = Executors.newSingleThreadExecutor { r -> Thread(r, "gradeit-scopes") }; private var last: Triple<IntArray, Int, Int>? = null; @Volatile private var waiting = false
     private val p = Paint(Paint.ANTI_ALIAS_FLAG); private val t = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x90FFFFFF.toInt(); textSize = dp(8.5f) }; private val tc = Paint(t).apply { textAlign = Paint.Align.CENTER }
     /** Area of scope number [i]. */
-    private fun box(i: Int): RectF { val g = dp(3f); val n = kinds.size; val cols = if (height > width * 1.1f && n > 1) 1 else if (n == 4 && height > width * .5f) 2 else n; val rows = (n + cols - 1) / cols; val w = (width - g * (cols + 1)) / cols; val h = (height - g * (rows + 1)) / rows; val x = g + (i % cols) * (w + g); val y = g + (i / cols) * (h + g); return RectF(x, y, x + w, y + h) }
+    private fun box(i: Int): RectF { val g = dp(3f); val n = kinds.size; val cols = if (height > width * 1.1f && n > 1) 1 else if (n == 4 && height > width * .5f) 2 else n; val rows = (n + cols - 1) / cols; val w = (width - plus - g * (cols + 1)) / cols; val h = (height - g * (rows + 1)) / rows; val x = g + (i % cols) * (w + g); val y = g + (i / cols) * (h + g); return RectF(x, y, x + w, y + h) }
 
     /** Takes a new small copy of the picture. */
     fun feed(px: IntArray, w: Int, h: Int) { last = Triple(px, w, h); again() }
@@ -31,7 +34,8 @@ class ScopeView(ctx: Context) : View(ctx) {
     override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) { post { again() } }
     override fun onDetachedFromWindow() { super.onDetachedFromWindow(); work.shutdown() }
 
-    override fun onDraw(c: Canvas) { for ((i, k) in kinds.withIndex()) { val b = box(i); p.style = Paint.Style.FILL; p.color = 0xFF0C0C0C.toInt(); c.drawRect(b, p); c.save(); c.clipRect(b); pics[i]?.let { p.color = Color.WHITE; p.isFilterBitmap = true; c.drawBitmap(it, null, b, p) }; scale(c, k, b); c.restore(); c.drawText(k.label + if (k == Scope.VECTOR && zoom) " 2×" else "", b.left + dp(4f), b.top + dp(10f), t) } }
+    override fun onDraw(c: Canvas) { for ((i, k) in kinds.withIndex()) { val b = box(i); p.style = Paint.Style.FILL; p.color = 0xFF0C0C0C.toInt(); c.drawRect(b, p); c.save(); c.clipRect(b); pics[i]?.let { p.color = Color.WHITE; p.isFilterBitmap = true; c.drawBitmap(it, null, b, p) }; scale(c, k, b); c.restore(); c.drawText(k.label + if (k == Scope.VECTOR && zoom) " 2×" else "", b.left + dp(4f), b.top + dp(10f), t) }
+        if (plus > 0) { val x = width - plus / 2; val y = height / 2f; val s = dp(6f); p.style = Paint.Style.STROKE; p.strokeWidth = dp(1.8f); p.color = Theme.accent; c.drawLine(x - s, y, x + s, y, p); c.drawLine(x, y - s, x, y + s, p) } }
     /** Lines and marks. */
     private fun scale(c: Canvas, k: Scope, b: RectF) { p.style = Paint.Style.STROKE; p.strokeWidth = 1f; p.color = 0x38FFFFFF
         when (k) {
@@ -44,5 +48,5 @@ class ScopeView(ctx: Context) : View(ctx) {
                 for ((g, co) in listOf(Gamut.REC709 to 0xFFFFD54F.toInt(), Gamut.REC2020 to 0x8080C0FF.toInt())) { val z = (0..2).map { at(g.xy[2 * it].toFloat(), g.xy[2 * it + 1].toFloat()) }; p.color = co; for (i in 0..2) c.drawLine(z[i].x, z[i].y, z[(i + 1) % 3].x, z[(i + 1) % 3].y, p) }; val w = at(.3127f, .329f); p.color = Color.WHITE; c.drawCircle(w.x, w.y, dp(2f), p) }
         } }
     private var hit = -1
-    override fun onTouchEvent(e: MotionEvent): Boolean { when (e.actionMasked) { MotionEvent.ACTION_DOWN -> hit = kinds.indices.firstOrNull { box(it).contains(e.x, e.y) } ?: -1; MotionEvent.ACTION_UP -> if (hit >= 0 && box(hit).contains(e.x, e.y)) onPick?.invoke(hit) }; return true }
+    override fun onTouchEvent(e: MotionEvent): Boolean { when (e.actionMasked) { MotionEvent.ACTION_DOWN -> hit = kinds.indices.firstOrNull { box(it).contains(e.x, e.y) } ?: -1; MotionEvent.ACTION_UP -> if (hit < 0 && plus > 0 && e.x > width - plus - dp(4f)) onAdd?.invoke() else if (hit >= 0 && box(hit).contains(e.x, e.y)) onPick?.invoke(hit) }; return true }
 }

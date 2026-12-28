@@ -10,20 +10,21 @@ import java.util.Locale
 /** Tools of the editor, in the order of the tabs. */
 enum class Tool(val label: String, val help: String) {
     WHEELS("Wheels", "The basic correction. Lift moves the dark parts, Gamma the middle, Gain the bright parts, Offset everything.\n\n• Drag the ball towards a colour to tint that range.\n• Drag the dial below a wheel: darker or brighter.\n• Double tap: back to the start.\n\nAuto sets black, white and a neutral middle by itself. The pipette takes something grey or white in the picture and makes it neutral.\n\nKeep brightness: a colour change doesn't make the picture brighter or darker."),
+    CURVES("Curves", "Tap the line for a new point and drag it. Double tap a point, or drag it far out, to remove it.\n\nLuma, Red, Green, Blue: input from left (dark) to right (bright), output upwards.\n\nHue vs hue turns one colour into another, hue vs saturation and luminance make one colour stronger, weaker, darker or brighter. The pipette marks a colour of the picture on the curve.\n\nSoft clip rounds off the ends, so nothing breaks off hard."),
+    WINDOWS("Masks", "Selects a part of the picture by place (DaVinci Resolve calls this Power Windows). Add a circle, rectangle, gradient, polygon or curve and drag its handles in the picture.\n\nEverything this node does then works only inside. Several masks add up; Subtract cuts one out of the others. Invert: everything outside.\n\nTo let a mask follow something in a video, open Tracking. To select by colour, open Qualifier. If a node has both, only what both select is changed."),
+    TRACK("Tracking", "Lets a mask follow a person or thing through a video.\n\n1. Go to a moment where it is easy to see.\n2. Add a mask and put it around it. It needs visible structure, not a plain area.\n3. Tap Track forward, and Track back for the part before.\n\nIt follows position, size and turning. Where the thing is hidden or leaves the picture, the track ends: go to where it is visible again and go on from there."),
+    QUALIFIER("Qualifier", "Selects a part of the picture by colour, as a mask does by place. Tap the pipette, then the colour in the picture; everything this node does now applies only there.\n\nRefine with hue, saturation and luminance. Clean black removes specks outside, clean white fills holes inside, blur softens the edge. Show selection: the rest of the picture turns grey."),
+    NODE("Nodes", "The tree of all steps. The picture runs along the lines from the clip on the left to the output on the right.\n\n• Tap a node to open it, hold it for more.\n• Drag from the yellow dot of a node to another node: it gets that picture.\n• Tap a line to cut it or to put a node into it.\n• A + or ▤ where several lines meet says how they are put together: Parallel adds the changes, Layer puts one on top with a blend mode. Tap it to change that.\n• A dashed blue line: the node works where another one has selected something, or where it hasn't.\n\nPinch to zoom, drag an empty place to move."),
+    STILLS("Looks", "Save a grade as a look and use it on other clips, or start with a ready-made one: it is added as an ordinary node that you can open and change. Versions: several grades for the same clip, switched here. Everything stays changeable."),
     LOG("Log", "Like the wheels, but each one touches only its own range. Low range and High range move the borders. Good for warm highlights with cool shadows, because the middle, where skin lies, stays free."),
     HDR("HDR", "Six ranges, measured in stops of light from middle grey: Black, Dark, Shadow, Light, Highlight, Specular. The dial changes the exposure of a range, the ball its colour. Neighbouring ranges overlap softly."),
-    CURVES("Curves", "Tap the line for a new point and drag it. Double tap a point, or drag it far out, to remove it.\n\nLuma, Red, Green, Blue: input from left (dark) to right (bright), output upwards.\n\nHue vs hue turns one colour into another, hue vs saturation and luminance make one colour stronger, weaker, darker or brighter. The pipette marks a colour of the picture on the curve.\n\nSoft clip rounds off the ends, so nothing breaks off hard."),
     WARPER("Warper", "All colours on a disc, with a net of handles. Pull a handle: the colours around it move towards your finger, others follow less. Outwards is stronger, around is another hue. The small dots are the colours of your picture. Double tap a handle: back."),
     MIXER("Mixer", "Builds each output colour from the three input colours. For strong looks, for repairing a weak channel, and for black and white: there the red line says how much of each colour counts."),
-    QUALIFIER("Qualifier", "Selects by colour. Tap the pipette, then the colour in the picture; everything this node does now applies only there.\n\nRefine with hue, saturation and luminance. Clean black removes specks outside, clean white fills holes inside, blur softens the edge. Show selection: the rest of the picture turns grey."),
-    WINDOWS("Windows", "Selects by place. Add a circle, rectangle, gradient, polygon or curve and drag its handles in the picture.\n\nSeveral windows add up; Subtract cuts one out of the others. Invert: everything outside.\n\nTrack follows what is inside the window through a video. Together with the qualifier, only what both select is changed."),
+    LUT("LUT", "A LUT is a ready-made colour recipe in a file. Tap one to use it in this node, and set its strength. Add your own: .cube, .3dl or HaldCLUT pictures.\n\nMost creative LUTs expect a normal picture. For log footage, set the input transform to happen first, or use a LUT made for that log."),
     BLUR("Blur", "Blur, sharpen and mist, and noise reduction. Luma noise reduction smooths grain, chroma removes coloured specks; colour can usually take more. Judge both at 100 %: pinch the picture. Radius says how fine the sharpened details are."),
     EFFECTS("Effects", "Film grain, halation (a red glow around lamps), glow, vignette, colour fringing and dehaze. They belong into a node after the correction."),
-    LUT("LUT", "A LUT is a ready-made colour recipe in a file. Tap one to use it in this node, and set its strength. Add your own: .cube, .3dl or HaldCLUT pictures.\n\nMost creative LUTs expect a normal picture. For log footage, set the input transform to happen first, or use a LUT made for that log."),
-    NODE("Node", "How this node joins the ones before it, and how strongly it counts.\n\nSerial works on the result before it. Parallel gets the same picture as the node before; both changes are added. Layer lies on top with a blend mode. Outside works on what the node before has not selected."),
     INPUT("Input", "What the clip was recorded as, and what the result is made for.\n\nLog footage looks grey until it is transformed. Transform last: you grade the log picture and it is made normal at the end, as colourists do. Transform first: you grade a normal picture, which suits LUTs.\n\nExposure here works on the light itself, like in the camera."),
-    CROP("Crop", "Shape, turning, mirroring and straightening. Drag the corners and edges in the picture."),
-    STILLS("Looks", "Save a grade as a look and use it on other clips, or start with a ready-made one: it is added as an ordinary node that you can open and change. Versions: several grades for the same clip, switched here. Everything stays changeable.")
+    CROP("Crop", "Shape, turning, mirroring and straightening. Drag the corners and edges in the picture.")
 }
 
 /** What the panels need from the editor. */
@@ -33,7 +34,8 @@ interface Desk {
     /** A change is finished: remember it for undo. */ fun done()
     /** Builds the panel again. */ fun again()
     /** The next tap in the picture picks a colour. */ fun pick(hint: String, live: Boolean = false, f: (FloatArray, Float, Float) -> Unit)
-    fun sample(node: Int, f: (Sample) -> Unit); fun setView(v: Int); val viewKind: Int; fun nowMs(): Long; fun addLut(); fun track(back: Boolean); fun undoReset(label: String)
+    fun sample(node: Int, f: (Sample) -> Unit); fun setView(v: Int); val viewKind: Int; fun nowMs(): Long; fun addLut(); fun track(back: Boolean); fun addNode(j: Join); fun nodeMenu(v: View, i: Int); fun openNode(i: Int); fun openTool(t: Tool);
+    /** Starts the undo steps anew, after something that can't be undone. */ fun forget(); fun undoReset(label: String)
     var hist: ((IntArray) -> Unit)?; var chan: Int; var winAt: Int; var page: Int
 }
 
@@ -43,7 +45,7 @@ class Panels(private val d: Desk) {
     private val col = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; setPadding(px(12f), px(4f), px(12f), px(14f)) }
 
     /** The panel of a tool, built new each time. */
-    fun build(t: Tool): View { (col.parent as? android.view.ViewGroup)?.removeView(col); col.removeAllViews(); when (t) { Tool.WHEELS -> wheels(); Tool.LOG -> log(); Tool.HDR -> hdr(); Tool.CURVES -> curves(); Tool.WARPER -> warper(); Tool.MIXER -> mixer(); Tool.QUALIFIER -> qualifier(); Tool.WINDOWS -> windows(); Tool.BLUR -> blur(); Tool.EFFECTS -> effects(); Tool.LUT -> lut(); Tool.NODE -> node(); Tool.INPUT -> input(); Tool.CROP -> crop(); Tool.STILLS -> stills() }
+    fun build(t: Tool): View { (col.parent as? android.view.ViewGroup)?.removeView(col); col.removeAllViews(); when (t) { Tool.WHEELS -> wheels(); Tool.LOG -> log(); Tool.HDR -> hdr(); Tool.CURVES -> curves(); Tool.WARPER -> warper(); Tool.MIXER -> mixer(); Tool.QUALIFIER -> qualifier(); Tool.WINDOWS -> windows(); Tool.TRACK -> tracking(); Tool.BLUR -> blur(); Tool.EFFECTS -> effects(); Tool.LUT -> lut(); Tool.NODE -> nodes(); Tool.INPUT -> input(); Tool.CROP -> crop(); Tool.STILLS -> stills() }
         return ScrollView(c).apply { isVerticalScrollBarEnabled = false; addView(col, FrameLayout.LayoutParams(-1, -2)) } }
 
     // ---- building blocks
@@ -141,16 +143,26 @@ class Panels(private val d: Desk) {
             val o = listOf(kotlin.math.abs(half - kotlin.math.abs(e)) / 90 to 0, (h[1] - n[P.Q_SATL]) to 1, (n[P.Q_SATH] - h[1]) to 2, (y - n[P.Q_LUML]) to 3, (n[P.Q_LUMH] - y) to 4).filter { it.first >= 0 }.minByOrNull { it.first } ?: return
             when (o.second) { 0 -> { val b = kotlin.math.abs(e) - n[P.Q_HUES]; val s = if (e > 0) -1 else 1; val cut = (half - b).coerceAtLeast(2f); n[P.Q_HUEW] = (n[P.Q_HUEW] - cut).coerceAtLeast(4f); n[P.Q_HUE] = (n[P.Q_HUE] + s * cut / 2 + 360) % 360 }; 1 -> n[P.Q_SATL] = h[1] + n[P.Q_SATS]; 2 -> n[P.Q_SATH] = h[1] - n[P.Q_SATS]; 3 -> n[P.Q_LUML] = y + n[P.Q_LUMS]; else -> n[P.Q_LUMH] = y - n[P.Q_LUMS] } } }
 
-    /** Panel of the windows. */
+    /** Panel of the masks. */
     private fun windows() { val n = d.node; d.winAt = d.winAt.coerceIn(0, maxOf(0, n.wins.size - 1)); val w = n.wins.getOrNull(d.winAt); d.over.win = w; d.over.mode = if (w == null) Overlay.Mode.VIEW else if (w.shape >= Shape.POLYGON && w.pts.size < 3) Overlay.Mode.DRAW else Overlay.Mode.WINDOW; d.over.hint = if (d.over.mode == Overlay.Mode.DRAW) "Tap the corners one after the other" else null
         fun change() { d.over.invalidate(); d.touch(); d.done(); d.again() }
-        row(*Shape.values().map { s -> button("+ " + s.label) { if (n.wins.size >= 8) c.pill("Eight windows per node at most") else { n.wins.add(when (s) { Shape.GRADIENT -> Win(s, soft = .2f); Shape.BOX -> Win(s, w = .3f, h = .2f, soft = .05f); Shape.POLYGON, Shape.CURVE -> Win(s, soft = .04f); else -> Win(s) }); d.winAt = n.wins.size - 1; change() } } }.toTypedArray())
-        if (w == null) { note("Add a window: this node then works only inside it."); return }
+        row(*Shape.values().map { s -> button("+ " + s.label) { if (n.wins.size >= 8) c.pill("Eight masks per node at most") else { n.wins.add(when (s) { Shape.GRADIENT -> Win(s, soft = .2f); Shape.BOX -> Win(s, w = .3f, h = .2f, soft = .05f); Shape.POLYGON, Shape.CURVE -> Win(s, soft = .04f); else -> Win(s) }); d.winAt = n.wins.size - 1; change() } } }.toTypedArray())
+        if (w == null) { note("Add a mask: this node then works only inside it."); return }
         if (n.wins.size > 1) row(*n.wins.mapIndexed { i, q -> button("${i + 1} ${q.shape.label}", i == d.winAt) { d.winAt = i; d.again() } }.toTypedArray())
         row(button(if (w.on) "On" else "Off", w.on) { w.on = !w.on; change() }, button("Invert", w.invert) { w.invert = !w.invert; change() }, button("Subtract", w.subtract) { w.subtract = !w.subtract; change() }, showKey(), button("Copy") { if (n.wins.size < 8) { n.wins.add(w.copy().also { it.x += .06f; it.y += .06f }); d.winAt = n.wins.size - 1; change() } }, button("Delete") { n.wins.remove(w); change() })
-        if (d.clip.video) row(button("Track forward ▸") { d.track(false) }, button("◂ Track back") { d.track(true) }, button("Clear track", w.track.isNotEmpty()) { w.track.clear(); change() })
+        if (d.clip.video) row(button("Track forward ▸") { d.track(false) }, button("◂ Track back") { d.track(true) }, button("More about tracking") { d.openTool(Tool.TRACK) })
         fun s(l: String, a: Float, b: Float, e: Float, get: () -> Float, f: (Float) -> String = { "%.0f".format(it * 100) }, set: (Float) -> Unit) = add(Slide(c, l, a, b, e, get, f) { set(it); d.over.invalidate(); d.touch() }.apply { onDone = { d.done() } })
         s("Softness", 0f, 1f, .15f, { w.soft }) { w.soft = it }; s("Opacity", 0f, 1f, 1f, { w.opacity }) { w.opacity = it }; if (w.shape < Shape.POLYGON) { s("Turn", -180f, 180f, 0f, { w.rot }, { "%.0f°".format(it) }) { w.rot = it } }; if (w.shape == Shape.CIRCLE || w.shape == Shape.BOX) { s("Width", .01f, 1.5f, .25f, { w.w }) { w.w = it }; s("Height", .01f, 1.5f, .25f, { w.h }) { w.h = it } } }
+
+    /** Panel for letting a mask follow something. */
+    private fun tracking() { val n = d.node
+        if (!d.clip.video) { note("Tracking follows something through a video. In a photo, a mask stays where you put it."); row(button("Open Masks") { d.openTool(Tool.WINDOWS) }); return }
+        if (n.wins.isEmpty()) { note("Tracking needs a mask in this node. Add one and put it around what it should follow."); row(button("+ Circle") { n.wins.add(Win(Shape.CIRCLE)); d.winAt = 0; d.touch(); d.done(); d.again() }, button("+ Rectangle") { n.wins.add(Win(Shape.BOX, w = .3f, h = .2f, soft = .05f)); d.winAt = 0; d.touch(); d.done(); d.again() }, button("All shapes") { d.openTool(Tool.WINDOWS) }); return }
+        d.winAt = d.winAt.coerceIn(0, n.wins.size - 1); val w = n.wins[d.winAt]; d.over.win = w; d.over.mode = Overlay.Mode.WINDOW; if (n.wins.size > 1) row(*n.wins.mapIndexed { i, q -> button("${i + 1} ${q.shape.label}", i == d.winAt) { d.winAt = i; d.again() } }.toTypedArray())
+        row(button("◂ Track back") { d.track(true) }, button("Track forward ▸") { d.track(false) }); fun t(ms: Long) = String.format(Locale.US, "%d:%02d.%d", ms / 60000, ms / 1000 % 60, ms % 1000 / 100)
+        if (w.track.isEmpty()) note("Put the mask around what it should follow, at a moment where it is easy to see. Then track forward, and back for the part before.")
+        else { note("Follows from ${t(w.track.firstKey())} to ${t(w.track.lastKey())}. Before and after, the mask stays where the track ends."); row(button("Forget the track") { w.track.clear(); d.over.invalidate(); d.touch(); d.done(); d.again() }, button("Forget from here on") { w.track.tailMap(d.nowMs(), false).clear(); d.touch(); d.done(); d.again() }, button("Forget up to here") { w.track.headMap(d.nowMs(), false).clear(); d.touch(); d.done(); d.again() }) }
+        row(showKey(), button("Shape and softness") { d.openTool(Tool.WINDOWS) }) }
 
     // ---- the rest
     /** Panel for blur, sharpening and noise. */
@@ -160,10 +172,27 @@ class Panels(private val d: Desk) {
     /** Panel of the LUTs. */
     private fun lut() { val n = d.node; row(button("+ Add LUT") { d.addLut() }, button("None", n.lut.isEmpty()) { n.lut = ""; d.touch(); d.done(); d.again() }); if (n.lut.isNotEmpty()) slide(P.LUT_MIX); val l = Luts.names(c); if (l.isEmpty()) note("No LUTs yet. Add .cube, .3dl or HaldCLUT files; you can pick several at once.")
         tiles(l.map { x -> Tile(x, n.lut == x, d.clip.grade.copy().also { g -> g.nodes[d.index].lut = x }) }, { i, _ -> n.lut = l[i]; d.touch(); d.done(); d.again() }) { i -> val x = l[i]; themedDialog(c, "Delete “$x”?", "Nodes that use it lose its effect.", ok = "Delete", danger = true) { Luts.delete(c, x); if (n.lut == x) n.lut = ""; d.touch(); d.again() } } }
-    /** Panel for how a node joins the others. */
-    private fun node() { val n = d.node; val first = d.index == 0; head("Joins the nodes before as"); row(*Join.values().map { j -> button(j.label, n.join == j) { if (first && j != Join.SERIAL) c.pill("The first node is always serial") else { n.join = j; d.touch(); d.done(); d.again() } } }.toTypedArray()); note(n.join.hint)
-        if (n.join == Join.LAYER) { head("Blend mode"); row(*Mix.values().map { m -> button(m.label, n.mix == m) { n.mix = m; d.touch(); d.done(); d.again() } }.toTypedArray()) }; head("Strength"); slide(P.KEY_GAIN, "Key output")
-        row(button("Rename") { val e = themedEdit(c, n.name, "Name"); themedDialog(c, "Name of the node", content = e) { n.name = e.text.toString().trim().take(16); d.touch(); d.done(); d.again() } }, button("Reset node") { val i = d.index; d.clip.grade.nodes[i] = Node(n.name, join = n.join); d.touch(); d.done(); d.again(); d.undoReset("Node") }) }
+    private var tall = false
+    /** Panel of the node tree, and of what belongs to the open node as a whole. */
+    private fun nodes() { val g = d.clip.grade; val n = d.node; val v = TreeView(c); fun ch(f: () -> Unit) { f(); d.touch(); d.done(); d.again() }; fun name(id: Int) = if (id == 0) "the clip" else if (id == OUT) "the output" else "node %02d".format(g.nodes.indexOfFirst { it.id == id } + 1)
+        fun into(open: Node, f: () -> Unit) = ch { f(); d.openNode(g.nodes.indexOf(open).coerceAtLeast(0)) }
+        v.show(g, n.id); add(v, px(if (tall) 380f else 230f)); v.onSelect = { id -> d.openNode(g.nodes.indexOfFirst { it.id == id }) }; v.onHold = { id -> d.nodeMenu(v, g.nodes.indexOfFirst { it.id == id }) }
+        v.onConnect = { a, b -> val to = g.find(b)!!; if (!g.can(a, to)) c.pill(if (b == 0) "Nothing can go into the clip" else "That would go round in a circle") else if (a in to.src && to.keyFrom == a) c.pill("They are connected already") else { val from = g.find(a)
+            themedMenu(v, listOfNotNull(if (a !in to.src) Mi(if (to.src.isEmpty()) "Connect" else "Only this picture") { into(n) { g.connect(a, to, null) } } else null) + (if (a !in to.src && to.src.isNotEmpty()) listOf(Mi("Add: parallel") { into(n) { g.connect(a, to, Join.PARALLEL) } }, Mi("Add: as the upper layer") { into(n) { g.connect(a, to, Join.LAYER) } }) else emptyList()) +
+                (if (from != null && to !== g.out) listOf(Mi("Only its selection", divider = true) { into(n) { to.keyFrom = a; to.keyInv = false; g.tidy() } }, Mi("The opposite of its selection") { into(n) { to.keyFrom = a; to.keyInv = true; g.tidy() } }) else emptyList()), "From ${name(a)} to ${name(b)}") } }
+        v.onWire = { a, b -> val to = g.find(b)!!; themedMenu(v, listOf(Mi("Put a new node here") { if (full()) { val x = Node(); into(x) { g.insert(a, to, x) } } }, Mi("Cut this connection") { if (to === g.out && to.src.size == 1) c.pill("The output needs one connection. Draw another one first") else into(n) { g.cut(a, to) } }), "From ${name(a)} to ${name(b)}") }
+        v.onMix = { id -> mixMenu(v, g.find(id)!!) }
+        row(button("+ Serial") { d.addNode(Join.SERIAL) }, button("+ Parallel") { d.addNode(Join.PARALLEL) }, button("+ Layer") { d.addNode(Join.LAYER) }, button("+ Outside") { d.addNode(Join.OUTSIDE) }, button(if (tall) "Smaller" else "Larger") { tall = !tall; d.again() })
+        note("Drag from a yellow dot to another node to connect them. Tap a line to cut it. Hold a node for more."); val lost = g.nodes.count { it.id !in g.before(g.out) }; if (lost > 0) note(if (lost == 1) "One node (dark) isn't connected to the output, so it does nothing." else "$lost nodes (dark) aren't connected to the output, so they do nothing.")
+        head("Node " + "%02d".format(d.index + 1) + if (n.name.isEmpty()) "" else "  ·  ${n.name}"); row(button(if (n.on) "On" else "Off", n.on) { ch { n.on = !n.on } }, button("Rename") { val e = themedEdit(c, n.name, "Name"); themedDialog(c, "Name of the node", content = e) { ch { n.name = e.text.toString().trim().take(16) } } }, button("Reset node") { ch { g.replace(d.index, Node(n.name)) }; d.undoReset("Node") }, button("More …") { d.nodeMenu(it, d.index) })
+        if (n.src.size > 1) row(button((if (n.join == Join.LAYER) "Gets layers: ${n.mix.label}" else "Gets ${n.src.size} pictures: parallel") + "  ▾") { mixMenu(it, n) })
+        if (n.keyFrom > 0) { note("Works where ${name(n.keyFrom)} has ${if (n.keyInv) "not " else ""}selected something."); row(button("Selected", !n.keyInv) { ch { n.keyInv = false } }, button("Not selected", n.keyInv) { ch { n.keyInv = true } }, button("Remove this rule") { ch { n.keyFrom = 0 } }) }
+        slide(P.KEY_GAIN, "Strength") }
+    /** False, with a message, when no more nodes fit. */
+    private fun full(): Boolean = (d.clip.grade.nodes.size < MAX_NODES).also { if (!it) c.pill("$MAX_NODES nodes at most") }
+    /** How several pictures going into one node are put together. */
+    private fun mixMenu(v: View, n: Node) { val g = d.clip.grade; fun ch(f: () -> Unit) { f(); d.touch(); d.done(); d.again() }
+        themedMenu(v, listOf(Mi("Parallel: add the changes", n.join != Join.LAYER) { ch { n.join = Join.PARALLEL } }, Mi("Layers, blend mode", n.join == Join.LAYER, sub = Mix.values().map { m -> Mi(m.label, n.join == Join.LAYER && n.mix == m) { ch { n.join = Join.LAYER; n.mix = m } } })) + (if (n.join == Join.LAYER) listOf(Mi("Turn the order round") { ch { n.src.reverse(); g.tidy() } }) else emptyList()), "Pictures that meet here") }
 
     /** Panel for what a clip was recorded as. */
     private fun input() { val i = d.clip.input; fun ch(f: () -> Unit) { f(); d.touch(); d.done(); d.again() }
@@ -182,15 +211,15 @@ class Panels(private val d: Desk) {
         add(Slide(c, "Straighten", -20f, 20f, 0f, { g.angle }, { "%+.1f°".format(Locale.US, it) }) { g.angle = it; d.touch() }.apply { onDone = { d.done() } }, top = 6f) }
 
     /** Panel of versions and saved looks. */
-    private fun stills() { val k = d.clip; head("Versions of this clip"); row(*(k.versions.indices.map { i -> button("${i + 1}", i == k.use) { k.use = i; d.touch(); d.done(); d.again() } } + button("+ New from this") { k.versions.add(k.use + 1, k.grade.copy()); k.use++; d.touch(); d.done(); d.again() } + button("Delete version") { if (k.versions.size > 1) { k.versions.removeAt(k.use); k.use = k.use.coerceAtMost(k.versions.size - 1); d.touch(); d.done(); d.again() } else c.pill("This is the only version") }).toTypedArray())
+    private fun stills() { val k = d.clip; head("Versions of this clip"); row(*(k.versions.indices.map { i -> button("${i + 1}", i == k.use) { k.use = i; d.touch(); d.done(); d.again() } } + button("+ New from this") { k.versions.add(k.use + 1, k.grade.copy()); k.use++; d.touch(); d.done(); d.again() } + button("Delete version") { if (k.versions.size > 1) themedDialog(c, "Delete version ${k.use + 1}?", "Its grade is lost, also for undo.", ok = "Delete", danger = true) { k.versions.removeAt(k.use); k.use = k.use.coerceAtMost(k.versions.size - 1); d.forget(); d.touch(); d.again() } else c.pill("This is the only version") }).toTypedArray())
         head("Saved looks"); row(button("Save this grade") { val e = themedEdit(c, "", "Name"); themedDialog(c, "Save the look", "All nodes, without tracked paths and keyframes.", e, "Save") { val g = k.grade.copy(); g.nodes.forEach { n -> n.keys.clear(); n.wins.forEach { it.track.clear() } }; Library.put(c, e.text.toString().trim().ifEmpty { "Look ${Library.stills(c).size + 1}" }.take(30), g); d.again() } }); val l = Library.stills(c); if (l.isEmpty()) note("Nothing saved yet.")
-        tiles(l.map { s -> Tile(s.name, false, s.grade) }, { i, v -> val s = l[i]; themedMenu(v, listOf(Mi("Replace this grade") { k.grade = s.grade.copy(); d.touch(); d.done(); d.again() }, Mi("Add its nodes at the end") { k.grade.nodes.addAll(s.grade.copy().nodes); d.touch(); d.done(); d.again() }, Mi("Delete look", divider = true) { Library.put(c, s.name, null); d.again() })) })
+        tiles(l.map { s -> Tile(s.name, false, s.grade) }, { i, v -> val s = l[i]; themedMenu(v, listOf(Mi("Replace this grade") { k.grade = s.grade.copy(); d.touch(); d.done(); d.again() }, Mi("Add its nodes at the end") { if (k.grade.nodes.size + s.grade.nodes.size > MAX_NODES) c.pill("$MAX_NODES nodes at most") else k.grade.append(s.grade.copy()); d.touch(); d.done(); d.again() }, Mi("Delete look", divider = true) { themedDialog(c, "Delete “${s.name}”?", "Clips that use this look keep their colours.", ok = "Delete", danger = true) { Library.put(c, s.name, null); d.again() } })) })
         // One ready-made look at a time: another one takes its place, a second tap removes it.
         val at = k.grade.nodes.indexOfLast { n -> Looks.ALL.any { it.name == n.name } }
         /** The grade with look [q]. */
-        fun with(g: Grade, q: Node): Grade { if (at >= 0) g.nodes[at] = q.copy() else g.nodes.add(q.copy())
+        fun with(g: Grade, q: Node): Grade { if (at >= 0) g.replace(at, q.copy()) else g.append(q.copy())
             return g }
         head("Ready-made: added as a new node"); tiles(Looks.ALL.map { q -> Tile(q.name, at >= 0 && k.grade.nodes[at].name == q.name, with(k.grade.copy(), q)) }, { i, _ -> val g = k.grade; val q = Looks.ALL[i]
-            if (at >= 0 && g.nodes[at].name == q.name) { if (g.nodes.size > 1) g.nodes.removeAt(at) else g.nodes[at] = Node(); g.nodes[0].join = Join.SERIAL } else if (at < 0 && g.nodes.size >= 16) c.pill("16 nodes at most") else with(g, q)
+            if (at >= 0 && g.nodes[at].name == q.name) { if (g.nodes.size > 1) g.drop(g.nodes[at]) else g.replace(at, Node()) } else if (at >= 0 || full()) with(g, q)
             d.touch(); d.done(); d.again() }) }
 }

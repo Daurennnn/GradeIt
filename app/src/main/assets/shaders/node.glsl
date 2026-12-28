@@ -1,12 +1,12 @@
 // One node: every correction in the order they are listed in main(). uP[] holds the controls (names: Params.kt).
 in vec2 uv; out vec4 color;                 // uv: 0..1 over the whole picture, y down
-uniform sampler2D uIn;                      // picture coming in, alpha = key of the node before
-uniform sampler2D uUnder;                   // result of the node before, for parallel and layer nodes
+uniform sampler2D uIn;                      // picture coming in
+uniform sampler2D uUnder;                   // result of the node whose selection is taken over (alpha)
 uniform sampler2D uSmall, uWide;            // the picture slightly and widely blurred
 uniform sampler2D uKey;                     // selection of this node
 uniform sampler2D uCurves, uWarp;
 uniform highp sampler3D uLut;
-uniform int uCurveBits, uJoin, uMix, uHasKey, uHasLut, uHasWarp, uFrame;
+uniform int uCurveBits, uFrom, uRaw, uHasKey, uHasLut, uHasWarp, uFrame;
 uniform float uStop;                        // how much the signal changes per stop of light; 0 = not a log picture
 uniform vec2 uSize;                         // size of the whole picture in pixels
 uniform vec2 uTile;                         // large photos are made in strips: top and height of this strip in the whole picture
@@ -54,20 +54,6 @@ float hash(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.
 float noise(vec2 p, float t) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     return mix(mix(hash(vec3(i, t)), hash(vec3(i + vec2(1, 0), t)), f.x), mix(hash(vec3(i + vec2(0, 1), t)), hash(vec3(i + vec2(1, 1), t)), f.x), f.y) - 0.5; }
 
-vec3 blend(vec3 a, vec3 b) {                // a below, b above
-    if (uMix == 1) return a + b;
-    if (uMix == 2) return a - b;
-    if (uMix == 3) return a * b;
-    if (uMix == 4) return 1.0 - (1.0 - a) * (1.0 - b);
-    if (uMix == 5) return mix(2.0 * a * b, 1.0 - 2.0 * (1.0 - a) * (1.0 - b), step(0.5, a));
-    if (uMix == 6) return mix(2.0 * a * b + a * a * (1.0 - 2.0 * b), sqrt(max(a, 0.0)) * (2.0 * b - 1.0) + 2.0 * a * (1.0 - b), step(0.5, b));
-    if (uMix == 7) return min(a, b);
-    if (uMix == 8) return max(a, b);
-    if (uMix == 9) return abs(a - b);
-    if (uMix == 10) return b + lum(a) - lum(b);
-    if (uMix == 11) return a + lum(b) - lum(a);
-    return b;
-}
 
 vec3 correct(vec3 c) {
     vec3 small = texture(uSmall, uv).rgb;
@@ -137,9 +123,7 @@ vec3 correct(vec3 c) {
 
 void main() {
     vec4 src = texture(uIn, uv); float key = uHasKey == 1 ? texture(uKey, uv).r : 1.0;
-    if (uJoin == 3) key *= 1.0 - src.a;     // outside: what the node before has not selected
+    if (uFrom > 0) { float o = clamp(texture(uUnder, uv).a, 0.0, 1.0); key *= uFrom == 2 ? 1.0 - o : o; }     // the selection of another node, or the opposite of it
     vec3 c = correct(src.rgb); float k = key * P_KEY_GAIN;
-    if (uJoin == 1) color = vec4(texture(uUnder, uv).rgb + (c - src.rgb) * k, key);
-    else if (uJoin == 2) { vec3 a = texture(uUnder, uv).rgb; color = vec4(mix(a, blend(a, c), k), key); }
-    else color = vec4(mix(src.rgb, c, k), key);
+    color = uRaw == 1 ? vec4(c, k) : vec4(mix(src.rgb, c, k), key);     // an upper layer keeps its picture unmixed: mix.glsl applies the selection
 }

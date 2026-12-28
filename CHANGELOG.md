@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.4
+
+- **Node tree**: see all nodes and their connections, draw new ones with a finger, cut them, put a node into a line, mix any number of branches as parallel or layers, take over the selection of another node. Older grades are converted by themselves
+- **Masks and tracking are easy to find**: *Windows* is now called *Masks*, *Tracking* has its own tool, and ☰ shows all tools in groups
+- Fixed: a removed scope couldn't be brought back. Now there is a **+** beside the scopes, and a line to show them again when they are hidden
+- Fixed: after changing a curve or the warper, and in the first strip of an exported photo, the picture could be drawn with the wrong table
+- A sign in the picture says when a special view is on (false colour, selection, comparison); a tap switches it off, and picking a colour can be cancelled
+- The question mark for help is in a circle
+- Deleting a version or a look asks first; all keyframes of a node can be removed at once
+- Up to 24 nodes
+
 ## 0.3
 
 - LUTs and saved looks are shown as small pictures of your own clip

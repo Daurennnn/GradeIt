@@ -142,7 +142,7 @@ class Stage(private val ctx: Context, private val l: Listener) {
 
     /** The picture as node [node] receives it, small, as numbers; the answer comes on the screen thread. */
     fun sample(node: Int, side: Int = 160, done: (Sample) -> Unit) = run { val p = pipe ?: return@run; val f = source() ?: return@run; win?.let { egl!!.use(it) }; val k = side.toFloat() / max(f.w, f.h); val w = max(8, (f.w * k).roundToInt()); val h = max(8, (f.h * k).roundToInt()); val src = p.input(f, input, w, h)
-        val g = Grade(ArrayList(grade.nodes.take(node))); val (pic, q) = p.nodes(src, g, input, f.ms, 0); glBindFramebuffer(GL_FRAMEBUFFER, pic.fbo); val b = java.nio.ByteBuffer.allocateDirect(w * h * 16).order(java.nio.ByteOrder.nativeOrder()); glReadPixels(0, 0, w, h, GL_RGBA, GL_FLOAT, b); val a = b.asFloatBuffer()
+        val (pic, q) = p.nodes(src, grade, input, f.ms, 0, into = node); glBindFramebuffer(GL_FRAMEBUFFER, pic.fbo); val b = java.nio.ByteBuffer.allocateDirect(w * h * 16).order(java.nio.ByteOrder.nativeOrder()); glReadPixels(0, 0, w, h, GL_RGBA, GL_FLOAT, b); val a = b.asFloatBuffer()
         val s = Sample(FloatArray(w * h * 3) { a.get(it / 3 * 4 + it % 3) }, w, h); if (pic !== src) p.pool.give(pic); p.pool.give(q); p.pool.give(src); main.post { done(s) } }
     /** Colour around a point (0..1) as node [node] receives it. */
     fun pick(x: Float, y: Float, node: Int, done: (FloatArray) -> Unit) = sample(node, 512) { s -> val r = FloatArray(3); var n = 0; val cx = (x * s.w).toInt(); val cy = (y * s.h).toInt(); for (j in cy - 2..cy + 2) for (i in cx - 2..cx + 2) if (i in 0 until s.w && j in 0 until s.h) { for (c in 0..2) r[c] += s.rgb[(j * s.w + i) * 3 + c]; n++ }; if (n > 0) for (c in 0..2) r[c] /= n; done(r) }

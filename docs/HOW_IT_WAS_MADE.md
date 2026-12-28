@@ -83,14 +83,19 @@ A blur is split into sideways and downwards, which costs 2 × 13 instead of 169 
 
 ## 7 Joining nodes
 
-`Pipeline.nodes` keeps two pictures: the result so far, and the input of the last serial node.
+Every node has a number and a list of the nodes it gets its picture from; 0 is the clip (`Graph.kt`). That is all a tree needs. After each change `Grade.tidy` sorts the nodes so that every node comes after those it depends on; a connection that would make a circle is refused by `Grade.can`.
 
-- *Serial*: input = result so far.
-- *Parallel*: input = input of the last serial node; result = result so far + (own output − own input).
-- *Layer*: the same input; the output lies on top with a blend mode.
-- *Outside*: like serial, but with the inverted selection of the node before.
+`Pipeline.nodes` walks through that list. If several lines lead into a node, `mix.glsl` puts the pictures together first:
 
-Pictures come from a `Pool` and go back to it: making new ones for every frame would be slow. A node with nothing set is skipped.
+- *Parallel*: `a + b − common`, where *common* is the last picture both branches share (`Grade.common`). So only the changes of the branches are added, not the picture itself twice.
+- *Layer*: b lies on a with a blend mode, where b's node has selected something.
+- *Outside* is a serial node with a rule: its selection is multiplied by the opposite of another node's selection, which travels in the fourth channel (alpha) of each picture.
+
+A picture is given back to a `Pool` as soon as no later node needs it: making new ones for every frame would be slow. A node with nothing set hands its picture on without any work.
+
+Grades from before 0.4 were a row in which each node said how it joins the ones before; `Grade.chain` turns that into connections.
+
+*Code: `Graph.kt`, `Pipeline.nodes`, `mix.glsl`, `TreeView`*
 
 ## 8 Scopes
 
@@ -102,6 +107,8 @@ The preview draws a second, small copy (256 points) of the finished picture and 
 - CIE: back to light, to XYZ, then x = X / (X + Y + Z), y = Y / (X + Y + Z)
 
 A square root before drawing makes rare values visible beside frequent ones.
+
+> **A trap worth knowing.** Filling a texture binds it to the active texture place, and pushes out whatever was bound there. If a table is made while the inputs of a shader are being set up, the shader reads the wrong one, but only the first time. All filling is therefore done in a place no shader uses (`spare`).
 
 ## 9 Automatic balance and matching
 
@@ -139,6 +146,7 @@ A `.cube` file is a cube of colours: for 33 × 33 × 33 inputs the output, every
 `tools/tests/run.sh` checks without a phone:
 
 - each curve there and back, and fixed points from the makers' papers;
+- the node connections: old grades, adding, cutting, deleting, and 75 000 random steps after which every tree must still be in order;
 - the app's own shaders in headless Chrome, whose WebGL 2 understands the same language: they must compile, and a node with nothing set must not change a single level.
 
 `tools/check_compat.py` looks for calls that older Android versions don't have. GitHub runs all of it with every change.

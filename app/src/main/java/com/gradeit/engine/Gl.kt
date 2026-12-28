@@ -8,6 +8,12 @@ import java.nio.FloatBuffer
 
 // A thin layer over OpenGL ES 3: programs, textures and targets. Everything here runs on the thread that owns the GL context.
 
+/**
+ * Filling a texture binds it to the place that is active, and would push out another one that is already set up for the shader. So all filling is done in
+ * a place no shader uses. (Up to version 0.3 the first picture after a change of a curve could be drawn with the wrong table.)
+ */
+fun spare() = glActiveTexture(GL_TEXTURE0 + 15)
+
 /** A compiled shader pair with its uniforms, looked up by name once. */
 class Prog(vert: String, frag: String, val name: String) {
     val id: Int = glCreateProgram(); private val at = HashMap<String, Int>()
@@ -38,7 +44,7 @@ class Prog(vert: String, frag: String, val name: String) {
 class Tex(val w: Int, val h: Int, val format: Int = GL_RGBA16F, target: Boolean = true) {
     val id: Int; val fbo: Int
     init {
-        val a = IntArray(1); glGenTextures(1, a, 0); id = a[0]; glBindTexture(GL_TEXTURE_2D, id); glTexStorage2D(GL_TEXTURE_2D, 1, format, w, h); params(GL_TEXTURE_2D)
+        val a = IntArray(1); glGenTextures(1, a, 0); id = a[0]; spare(); glBindTexture(GL_TEXTURE_2D, id); glTexStorage2D(GL_TEXTURE_2D, 1, format, w, h); params(GL_TEXTURE_2D)
         if (target) { glGenFramebuffers(1, a, 0); fbo = a[0]; glBindFramebuffer(GL_FRAMEBUFFER, fbo); glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, id, 0)
             val s = glCheckFramebufferStatus(GL_FRAMEBUFFER); if (s != GL_FRAMEBUFFER_COMPLETE) throw IllegalStateException("This phone's graphics chip can't draw into this kind of picture ($s)") } else fbo = 0
     }
@@ -50,7 +56,7 @@ class Tex(val w: Int, val h: Int, val format: Int = GL_RGBA16F, target: Boolean 
         /** Numbers to 16-bit floats, which every ES 3 chip can filter. */
         fun half(v: FloatArray): ByteBuffer { val b = ByteBuffer.allocateDirect(v.size * 2).order(ByteOrder.nativeOrder()); for (x in v) b.putShort(android.util.Half.toHalf(x)); b.rewind(); return b }
         /** The texture video frames arrive in. */
-        fun external(): Int { val a = IntArray(1); glGenTextures(1, a, 0); glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, a[0]); params(GLES11Ext.GL_TEXTURE_EXTERNAL_OES); return a[0] }
+        fun external(): Int { val a = IntArray(1); glGenTextures(1, a, 0); spare(); glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, a[0]); params(GLES11Ext.GL_TEXTURE_EXTERNAL_OES); return a[0] }
         fun floats(v: FloatArray): FloatBuffer = ByteBuffer.allocateDirect(v.size * 4).order(ByteOrder.nativeOrder()).asFloatBuffer().put(v).apply { rewind() }
     }
 }

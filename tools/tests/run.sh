@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
-# Checks the colour maths and runs the app's own shaders. Needs kotlinc, Java, Node with playwright, and Google Chrome (CHROME=path if it is elsewhere).
+# Checks the colour maths and the node connections, and runs the app's own shaders. Needs kotlinc, Java, Node with playwright, and Google Chrome (CHROME=path if it is elsewhere).
 set -e; cd "$(dirname "$0")/../.."; K="${KOTLIN_HOME:-/opt/kotlinc}/bin/kotlinc"; S=app/src/main/java/com/gradeit; O="${TMPDIR:-/tmp}/gradeit-tests"; mkdir -p "$O"
 "$K" -nowarn $S/colour/Transform.kt $S/engine/Params.kt tools/tests/ColourTests.kt -include-runtime -d "$O/tests.jar"
 java -jar "$O/tests.jar" "$O/tables.json"
+[ -f "$O/json.jar" ] || curl -sfL -o "$O/json.jar" https://repo1.maven.org/maven2/org/json/json/20240303/json-20240303.jar   # Android has it built in
+"$K" -nowarn -cp "$O/json.jar" $S/colour/Transform.kt $S/engine/Params.kt $S/engine/Grade.kt $S/engine/Graph.kt tools/tests/GraphTests.kt -include-runtime -d "$O/graph.jar"
+java -cp "$O/graph.jar:$O/json.jar" GraphTestsKt
 python3 - "$O/test.png" <<'P'
 # A test picture without any library: a colour ramp, greys and saturated patches.
 import sys, zlib, struct, colorsys

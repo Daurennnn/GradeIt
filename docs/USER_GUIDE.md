@@ -28,9 +28,9 @@ From top to bottom:
 - **Bar**: back, undo, redo, **◧** compare and view, **⋮** more, Export.
 - **Picture**: pinch to magnify, drag to move, double tap to fit. Hold: before the grade.
 - **Time line** (videos): play, position, in and out points. Tap the time for single frames, in and out points, repeating and keyframes.
-- **Scopes**: tap one to change it, add up to four, make them larger or remove them.
-- **Nodes**: tap to select, hold for more, **+** to add.
-- **Tools**: swipe sideways. Tap the open tool a second time for its explanation.
+- **Scopes**: tap one to change, enlarge or remove it; **+** adds one, up to four.
+- **Nodes**: tap to select, hold for more, **+** to add. The sign on the left opens the node tree.
+- **Tools**: swipe sideways, or ☰ for all of them in groups. Tap ? for an explanation.
 
 Held sideways, the picture is on the left and the controls on the right.
 
@@ -86,31 +86,43 @@ What the clip was recorded as, and what the result is made for. HDR videos (HLG,
 | **Warper** | A net over all colours: pull a handle, and the colours around it follow. The white dots are the colours of your picture |
 | **Mixer** | Builds each output colour from the three input colours; black and white with a chosen mix |
 | **Qualifier** | Selects by hue, saturation and luminance. Pick, add, take away; clean black and white, blur; ready-made skin and sky |
-| **Windows** | Up to eight per node: circle, rectangle, gradient, polygon, curve. Softness, opacity, invert, subtract, track |
+| **Masks** | A part of the picture by place (Power Windows in Resolve). Up to eight per node: circle, rectangle, gradient, polygon, curve. Softness, opacity, invert, subtract |
+| **Tracking** | Lets a mask follow something through a video |
 | **Blur** | Blur, sharpen, mist; luma and chroma noise reduction |
 | **Effects** | Film grain, halation, glow, vignette, colour fringing, dehaze |
 | **LUT** | Your own `.cube`, `.3dl` and HaldCLUT files, shown on your clip, with strength. Hold one to delete it |
-| **Node** | How the node joins the others, blend mode, strength, name, reset |
+| **Nodes** | The tree of all nodes and their connections, strength, name, reset |
 | **Input** | See above |
 | **Crop** | Shape, turning, mirroring, straightening |
 | **Looks** | Versions of the clip, saved looks, and eight ready-made looks. A look is added as ordinary nodes, so you can see how it is made and change it |
 
-**Qualifier and windows** select where the node works. If both are used, only what both select is changed. *Show selection* turns the rest grey, a second tap shows it in black and white.
+**Qualifier and masks** select where the node works. If both are used, only what both select is changed. *Show selection* turns the rest grey, a second tap shows it in black and white.
 
 ## Nodes
 
-A node is one step of the work, like a layer with a task. They run from left to right.
+<img src="images/tree.png" width="270" alt="Node tree">
 
-| Joins as | Use it for |
+A node is one step of the work, like a layer with a task. The row above the tools shows them in the order they are calculated; the sign beside it opens the **node tree**, where you see how the picture runs from the clip on the left to the output on the right.
+
+| Add as | Use it for |
 |---|---|
-| → **Serial** | most things: works on the result of the node before |
-| ∥ **Parallel** | two corrections that shouldn't influence each other: both changes are added |
-| ▤ **Layer** | effects with a blend mode, e.g. a copy in *Soft light* |
-| ◌ **Outside** | everything the node before has *not* selected |
+| **Serial** | most things: works on the result of the node before |
+| **Parallel** | two corrections that shouldn't influence each other: both changes are added |
+| **Layer** | effects with a blend mode, e.g. a copy in *Soft light* |
+| **Outside** | everything the node before has *not* selected |
 
-Hold a node to switch it off, copy, paste (also into other clips), duplicate, move or delete it. A dot shows that it does something.
+In the tree:
 
-A good order: 1 correction · 2 look · 3 and more: sky, skin, windows · last: grain, vignette.
+- **Connect**: drag from the yellow dot of a node to another node, and choose: only this picture, parallel, as the upper layer, or only its selection.
+- **Cut** or **put a node in between**: tap the line.
+- **Mixing**: where several lines meet, a **+** (parallel) or **▤** (layers) shows how they are put together. Tap it for the blend mode or another order.
+- A **dashed blue line** means that a node takes over the selection of another one, or the opposite of it.
+- Dark nodes aren't connected to the output and do nothing.
+- Pinch to zoom, drag an empty place to move, *Larger* for more room.
+
+Hold a node to switch it off, copy, paste (also into other clips), duplicate, move or delete it.
+
+A good order: 1 correction · 2 look · 3 and more: sky, skin, masks · last: grain, vignette.
 
 ## Scopes
 
@@ -128,7 +140,7 @@ The eye gets used to a wrong picture within seconds. Scopes don't.
 
 **Keyframes.** The diamond at the end of a slider sets one. Move to another moment and change the value: the app changes it evenly in between. Wheels follow the same rule once one of their values has a keyframe. A yellow mark in the time line shows each keyframe.
 
-**Tracking.** Put a window around something with visible structure, tap **Track forward**. It follows position, size and turning. If the thing leaves the picture or is covered, the track ends there; go to where it is visible again and track on from there, or backwards.
+**Tracking.** In *Masks*, put a mask around something with visible structure, open *Tracking*, tap **Track forward**, and **Track back** for the part before. It follows position, size and turning. If the thing leaves the picture or is covered, the track ends there; go to where it is visible again and track on from there, or backwards.
 
 **Proxies.** 4K and 8K are hard work while scrubbing. **⋮ → Make a proxy** creates a small stand-in, only for looking; exports always use the original. In the settings the app can do it by itself for large videos.
 
@@ -149,7 +161,7 @@ Hold a clip in the list to select several: export them together, make proxies, o
 |---|---|
 | **Video** | H.264 plays everywhere. H.265 is smaller. H.265 10-bit keeps skies smooth and is needed for HDR. AV1 is the smallest, if your phone can write it |
 | **Photo** | JPEG, PNG, TIFF with 16 bits for further editing, WebP |
-| **LUT** | the whole grade as a `.cube` file for other programs, without windows, blur and effects, which can't be part of a LUT |
+| **LUT** | the whole grade as a `.cube` file for other programs, without masks, blur and effects, which can't be part of a LUT |
 | **Size, frames per second, quality** | original or smaller; quality as a level or in Mbit/s |
 | **Folder** | the gallery folders *Movies* and *Pictures*, or any folder you choose, also on a memory card or in a cloud app |
 
@@ -167,7 +179,7 @@ Preview quality, use of proxies, their size and automatic making, deleting them 
 
 **Deeper sky.** New node → Qualifier → *Sky* or pick it, show the selection, clean black until the ground is black, blur 10. Then Wheels: gain down, saturation up.
 
-**Attention to a face.** New node → Windows → circle, very soft → track. Gain a little up. Add an *Outside* node: gain a little down.
+**Attention to a face.** New node → Masks → circle, very soft → Tracking. Gain a little up. Add an *Outside* node: gain a little down.
 
 **Black and white.** Mixer → Black and white. More red: bright skin, dark sky.
 

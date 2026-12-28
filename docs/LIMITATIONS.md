@@ -1,6 +1,6 @@
 # Limitations, and what to work on next
 
-An honest list. If you want to help, start here. **State: version 0.3.**
+An honest list. If you want to help, start here. **State: version 0.4.**
 
 Difficulty: 🟢 a good first task · 🟡 needs some time · 🔴 hard · ⛔ can't be solved by an app
 
@@ -22,9 +22,9 @@ The app was only run on an Android 10 emulator without a real graphics chip, har
 
 | Limitation | Where | Difficulty |
 |---|---|---|
-| Nodes are a chain, not a free graph | `Pipeline.nodes` | 🔴 |
+| Nodes arrange themselves in the tree and can't be moved by hand; no groups (compound nodes) | `TreeView.arrange` | 🟡 |
 | Noise reduction looks at one frame only | `nr.glsl` | 🔴 temporal, with motion |
-| No keyframes for curves, windows, effects switches | `Node.keys` | 🟡 |
+| No keyframes for curves, masks, effects switches | `Node.keys` | 🟡 |
 | Tracking follows texture, not objects; no recognition of people or sky | `Tracking` | 🔴 |
 | No stabiliser, no lens correction | – | 🟡 the tracker already measures the motion |
 

@@ -11,10 +11,10 @@ GradeIt follows the way Resolve's *Colour* page works, so knowledge carries over
 | Colour warper: hue–saturation, chroma–luma | ✔ hue–saturation only |
 | RGB mixer, monochrome, preserve luminance | ✔ |
 | Qualifier: HSL, RGB, LUM, 3D | ✔ HSL |
-| Power windows: circle, linear, polygon, curve, gradient | ✔ |
+| Power windows (here: Masks): circle, linear, polygon, curve, gradient | ✔ |
 | Tracker: windows, stabiliser, FX | ✔ windows |
 | Magic Mask, depth map, face refinement, relight, SuperScale | ✘ need Resolve's neural engine |
-| Nodes: serial, parallel, layer, outside, splitter/combiner, compound, free graph | ✔ a chain with serial, parallel, layer, outside |
+| Nodes: serial, parallel, layer, outside, splitter/combiner, compound, free graph | ✔ a free tree with serial, parallel, layer, outside and shared selections; mixers are part of the node they lead into. ✘ compound nodes, splitting into red, green and blue |
 | Blur, sharpen, mist | ✔ |
 | Noise reduction: spatial, temporal | ✔ spatial; ✘ temporal |
 | Resolve FX (about 100) | ✔ grain, halation, glow, vignette, dehaze, fringing |

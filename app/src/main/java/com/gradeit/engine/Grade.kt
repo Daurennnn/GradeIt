@@ -34,6 +34,10 @@ class Node(var name: String = "", var on: Boolean = true, var join: Join = Join.
            val warp: ArrayList<FloatArray> = ArrayList(), val wins: ArrayList<Win> = ArrayList(),
            /** Keyframes: control → time in ms → value. Between two keyframes the value changes evenly. */
            val keys: java.util.TreeMap<P, java.util.TreeMap<Long, FloatArray>> = java.util.TreeMap()) {
+    /** Number of the node, never used twice in a grade; where its picture comes from (0 = the clip); the node whose selection it takes over (0 = none), and whether the opposite of it. See Graph.kt. */
+    var id = 0; val src = ArrayList<Int>(); var keyFrom = 0; var keyInv = true
+    /** Takes over the connections of [o], but not its number. */
+    fun wired(o: Node): Node { val l = o.src.toList(); src.clear(); src.addAll(l); join = o.join; mix = o.mix; keyFrom = o.keyFrom; keyInv = o.keyInv; return this }
     operator fun get(p: P) = v[p.ordinal]
     operator fun set(p: P, x: Float) { v[p.ordinal] = x.coerceIn(p.min, p.max) }
     /** Whether one of these controls does something. */
@@ -44,13 +48,13 @@ class Node(var name: String = "", var on: Boolean = true, var join: Join = Join.
     val idle: Boolean get() = lut.isEmpty() && curves.all { it.isEmpty() } && warp.isEmpty() && P.ALL.all { p -> v[p.ordinal] == p.def && p !in keys || p.name.startsWith("Q_") || p == P.LUT_MIX || p == P.KEY_GAIN }
     val selects: Boolean get() = v[P.Q_ON.ordinal] > .5f || wins.any { it.on }
     /** A copy the graphics thread can read while the person goes on changing this one. */
-    fun copy() = Node(name, on, join, mix, v.copyOf(), lut, Array(curves.size) { c -> ArrayList(curves[c].map { it.copyOf() }) }, ArrayList(warp.map { it.copyOf() }), ArrayList(wins.map { it.copy() }), java.util.TreeMap<P, java.util.TreeMap<Long, FloatArray>>().apply { this@Node.keys.forEach { (k, m) -> put(k, java.util.TreeMap(m)) } })
+    fun copy() = Node(name, on, join, mix, v.copyOf(), lut, Array(curves.size) { c -> ArrayList(curves[c].map { it.copyOf() }) }, ArrayList(warp.map { it.copyOf() }), ArrayList(wins.map { it.copy() }), java.util.TreeMap<P, java.util.TreeMap<Long, FloatArray>>().apply { this@Node.keys.forEach { (k, m) -> put(k, java.util.TreeMap(m)) } }).also { it.wired(this); it.id = id }
     /** As text for the file; only what differs from the start. */
     fun toJson(): JSONObject {
         val vals = JSONObject(); for (p in P.ALL) if (v[p.ordinal] != p.def) vals.put(p.name, v[p.ordinal].toDouble())
         val cs = JSONObject(); for (c in Cv.ALL) if (curves[c.ordinal].isNotEmpty()) cs.put(c.name, points(curves[c.ordinal]))
         val ks = JSONObject(); keys.forEach { (p, m) -> ks.put(p.name, JSONArray().apply { m.forEach { (t, x) -> put(JSONArray().put(t).put(x[0].toDouble())) } }) }
-        return JSONObject().put("n", name).put("on", on).put("j", join.name).put("b", mix.name).put("v", vals).put("l", lut).put("c", cs).put("w", points(warp)).put("win", JSONArray().apply { wins.forEach { put(it.toJson()) } }).put("k", ks)
+        return JSONObject().put("n", name).put("on", on).put("j", join.name).put("b", mix.name).put("v", vals).put("l", lut).put("c", cs).put("w", points(warp)).put("win", JSONArray().apply { wins.forEach { put(it.toJson()) } }).put("k", ks).put("id", id).put("in", JSONArray(src)).put("kf", keyFrom).put("ki", keyInv)
     }
     companion object {
         fun defaults() = FloatArray(P.ALL.size) { P.ALL[it].def }
@@ -61,20 +65,22 @@ class Node(var name: String = "", var on: Boolean = true, var join: Join = Join.
             o.optJSONObject("c")?.let { j -> for (k in j.keys()) Cv.ALL.firstOrNull { it.name == k }?.let { n.curves[it.ordinal].addAll(points(j.getJSONArray(k))) } }
             n.warp.addAll(points(o.optJSONArray("w"))); o.optJSONArray("win")?.let { a -> for (i in 0 until a.length()) n.wins.add(Win.from(a.getJSONObject(i))) }
             o.optJSONObject("k")?.let { j -> for (k in j.keys()) P.ALL.firstOrNull { it.name == k }?.let { p -> val a = j.getJSONArray(k); n.keys[p] = java.util.TreeMap<Long, FloatArray>().apply { for (i in 0 until a.length()) { val r = a.getJSONArray(i); put(r.getLong(0), floatArrayOf(r.getDouble(1).toFloat())) } } } }
+            n.id = o.optInt("id"); o.optJSONArray("in")?.let { a -> for (i in 0 until a.length()) n.src.add(a.getInt(i)) }; n.keyFrom = o.optInt("kf"); n.keyInv = o.optBoolean("ki", true)
             return n
         }
     }
 }
 
-/** A whole grade: the nodes in order. */
-class Grade(val nodes: ArrayList<Node> = arrayListOf(Node())) {
+/** A whole grade: the nodes in the order they are calculated, and [out], the end where their pictures come together. */
+class Grade(val nodes: ArrayList<Node> = arrayListOf(Node()), val out: Node = Node("Output")) {
+    init { if (nodes.all { it.id == 0 }) chain() else tidy() }
     /** A copy that can be changed on its own. */
-    fun copy() = Grade(ArrayList(nodes.map { it.copy() }))
+    fun copy() = Grade(ArrayList(nodes.map { it.copy() }), out.copy())
     val touched: Boolean get() = nodes.any { !it.idle || it.selects }
     /** As text for the file. */
-    fun toJson() = JSONObject().put("nodes", JSONArray().apply { nodes.forEach { put(it.toJson()) } })
+    fun toJson() = JSONObject().put("nodes", JSONArray().apply { nodes.forEach { put(it.toJson()) } }).put("out", out.toJson())
     companion object {
-        fun from(o: JSONObject): Grade { val a = o.optJSONArray("nodes") ?: JSONArray(); return Grade(ArrayList((0 until a.length()).map { Node.from(a.getJSONObject(it)) }).apply { if (isEmpty()) add(Node()) }) }
+        fun from(o: JSONObject): Grade { val a = o.optJSONArray("nodes") ?: JSONArray(); return Grade(ArrayList((0 until a.length()).map { Node.from(a.getJSONObject(it)) }).apply { if (isEmpty()) add(Node()) }, o.optJSONObject("out")?.let { Node.from(it) } ?: Node("Output")) }
     }
 }
 

@@ -4,20 +4,20 @@
 [![Code: MIT](https://img.shields.io/badge/code-MIT-blue.svg)](LICENSE)
 [![Android 10+](https://img.shields.io/badge/Android-10%2B-brightgreen.svg)](docs/USER_GUIDE.md#install)
 
-Colour grading for **video, photos and RAW** on Android, with the tools of a professional colour page: nodes, wheels, curves, scopes, qualifiers, tracked windows.
+Colour grading for **video, photos and RAW** on Android, with the tools of a professional colour page: nodes, wheels, curves, scopes, qualifiers, tracked masks.
 Under 1 MB, no ads, no internet permission.
 
 | | | | |
 |---|---|---|---|
-| ![Wheels](docs/images/wheels.png) | ![Selection by colour and place](docs/images/selection.png) | ![Colour warper](docs/images/warper.png) | ![Ready-made looks](docs/images/looks.png) |
+| ![Wheels](docs/images/wheels.png) | ![Selection by colour and place](docs/images/selection.png) | ![Node tree](docs/images/tree.png) | ![Ready-made looks](docs/images/looks.png) |
 
 ## What it does
 
 - **One way of working for everything**: a log video, a phone photo and a RAW file go through the same nodes, on the same engine
 - **Primaries**: lift, gamma, gain and offset as wheels or bars, log wheels, HDR wheels with six ranges, automatic balance, white point
 - **Curves**: luma, red, green, blue, and hue, luminance and saturation against each other; colour warper; RGB mixer
-- **Selections**: qualifier by colour, windows by place (circle, rectangle, gradient, polygon, curve), tracking through a video, keyframes
-- **Nodes**: serial, parallel, layer with blend modes, outside; copy, paste, versions, saved and ready-made looks, matching one clip to another
+- **Selections**: qualifier by colour, masks by place (circle, rectangle, gradient, polygon, curve), tracking through a video, keyframes
+- **Node tree** with free connections: serial, parallel, layers with blend modes, outside, selections taken over from other nodes; copy, paste, versions, saved and ready-made looks, matching one clip to another
 - **Scopes**: waveform, RGB waveform, RGB and YCbCr parade, vectorscope, histogram, CIE chart; false colour and clipping warning
 - **Reads log**: Apple Log, O-Log, Mi-Log, S-Log3, V-Log, Canon Log, N-Log, F-Log, D-Log, LogC, HLG, HDR10 and more; Samsung Log with Samsung's free LUT
 - **Noise reduction, sharpening, grain, halation, glow, vignette, dehaze**, and your own LUTs (`.cube`, `.3dl`, HaldCLUT)
@@ -37,7 +37,7 @@ Download the newest APK from the [`apk`](apk) folder, or build it yourself. Then
 Any of these:
 
     ./gradlew :app:assembleRelease                     # needs a JDK 17 and the Android SDK
-    VERSION_CODE=3 VERSION_NAME=0.3 ./build.sh          # without Gradle; also needs kotlinc 2.1.21
+    VERSION_CODE=4 VERSION_NAME=0.4 ./build.sh          # without Gradle; also needs kotlinc 2.1.21
 
 or open the folder in Android Studio. `build.sh` finds the tools through `ANDROID_HOME` and `KOTLIN_HOME`.
 

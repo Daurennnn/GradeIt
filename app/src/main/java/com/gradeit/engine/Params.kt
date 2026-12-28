@@ -62,7 +62,7 @@ enum class Cv(val label: String, val flat: Boolean, val cyclic: Boolean = false)
     companion object { val ALL = values() }
 }
 
-/** How a node joins the ones before it. */
+/** How a new node is added, and how several pictures going into one node are put together (parallel or layer). */
 enum class Join(val label: String, val hint: String) {
     SERIAL("Serial", "Works on the result of the node before"),
     PARALLEL("Parallel", "Gets the same picture as the node before; both changes are added together"),

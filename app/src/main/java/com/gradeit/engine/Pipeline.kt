@@ -61,7 +61,7 @@ class Pipeline(private val ctx: Context) {
     /** 3D texture of a LUT; 0 when it is missing. */
     private fun lut(name: String): Int {
         if (name.isEmpty()) return 0; val l = Luts.load(ctx, name) ?: return 0; luts[name]?.let { if (it.second === l) return it.first else glDeleteTextures(1, intArrayOf(it.first), 0) }
-        val a = IntArray(1); glGenTextures(1, a, 0); glBindTexture(GL_TEXTURE_3D, a[0]); val v = FloatArray(l.n * l.n * l.n * 4) { if (it % 4 == 3) 1f else l.data[it / 4 * 3 + it % 4] }
+        val a = IntArray(1); glGenTextures(1, a, 0); spare(); glBindTexture(GL_TEXTURE_3D, a[0]); val v = FloatArray(l.n * l.n * l.n * 4) { if (it % 4 == 3) 1f else l.data[it / 4 * 3 + it % 4] }
         glPixelStorei(GL_UNPACK_ALIGNMENT, 2); glTexImage3D(GL_TEXTURE_3D, 0, GL_RGBA16F, l.n, l.n, l.n, 0, GL_RGBA, GL_HALF_FLOAT, Tex.half(v)); Tex.params(GL_TEXTURE_3D); glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_WRAP_R, GL_CLAMP_TO_EDGE)
         luts[name] = a[0] to l; return a[0]
     }
@@ -69,7 +69,7 @@ class Pipeline(private val ctx: Context) {
     /** A table as a texture; made again only when [stamp] has changed. */
     private fun table(key: String, w: Int, h: Int, stamp: Any, wrap: Int, make: () -> FloatArray): Int {
         val t = tables.getOrPut(key) { val a = IntArray(1); glGenTextures(1, a, 0); Small(a[0], null) }
-        if (t.stamp != stamp) { t.stamp = stamp; glBindTexture(GL_TEXTURE_2D, t.id); glPixelStorei(GL_UNPACK_ALIGNMENT, 2); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA16F, w, h, 0, GL_RGBA, GL_HALF_FLOAT, Tex.half(make())); Tex.params(GL_TEXTURE_2D, wrap) }
+        if (t.stamp != stamp) { t.stamp = stamp; spare(); glBindTexture(GL_TEXTURE_2D, t.id); glPixelStorei(GL_UNPACK_ALIGNMENT, 2); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA16F, w, h, 0, GL_RGBA, GL_HALF_FLOAT, Tex.half(make())); Tex.params(GL_TEXTURE_2D, wrap) }
         return t.id
     }
     private val masks = HashMap<Int, Small>()
@@ -81,7 +81,7 @@ class Pipeline(private val ctx: Context) {
         wins.take(4).forEachIndexed { c, win -> val b = Bitmap.createBitmap(mw, mh, Bitmap.Config.ARGB_8888); val cv = Canvas(b); val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; if (win.soft > .003f) maskFilter = android.graphics.BlurMaskFilter(max(.5f, win.soft * mh * .5f), android.graphics.BlurMaskFilter.Blur.NORMAL) }
             cv.drawPath(path(win, mw.toFloat(), mh.toFloat()), p); val q = IntArray(mw * mh); b.getPixels(q, 0, mw, 0, 0, mw, mh); b.recycle(); val s = intArrayOf(16, 8, 0, 24)[c]; for (i in q.indices) px[i] = px[i] or ((q[i] ushr 24) shl s) }
         val b = ByteBuffer.allocateDirect(px.size * 4).order(ByteOrder.nativeOrder()); for (v in px) { b.put((v shr 16).toByte()); b.put((v shr 8).toByte()); b.put(v.toByte()); b.put((v ushr 24).toByte()) }; b.rewind()
-        glBindTexture(GL_TEXTURE_2D, t.id); glPixelStorei(GL_UNPACK_ALIGNMENT, 4); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, mw, mh, 0, GL_RGBA, GL_UNSIGNED_BYTE, b); Tex.params(GL_TEXTURE_2D); return t.id
+        spare(); glBindTexture(GL_TEXTURE_2D, t.id); glPixelStorei(GL_UNPACK_ALIGNMENT, 4); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, mw, mh, 0, GL_RGBA, GL_UNSIGNED_BYTE, b); Tex.params(GL_TEXTURE_2D); return t.id
     }
 
     // ---------------- the steps ----------------
@@ -121,10 +121,10 @@ class Pipeline(private val ctx: Context) {
     }
     private var blankId = 0
     /** An empty picture, for steps that aren't used. */
-    private fun blank(): Int { if (blankId == 0) { val a = IntArray(1); glGenTextures(1, a, 0); blankId = a[0]; glBindTexture(GL_TEXTURE_2D, blankId); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, ByteBuffer.allocateDirect(4)); Tex.params(GL_TEXTURE_2D) }; return blankId }
+    private fun blank(): Int { if (blankId == 0) { val a = IntArray(1); glGenTextures(1, a, 0); blankId = a[0]; spare(); glBindTexture(GL_TEXTURE_2D, blankId); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, ByteBuffer.allocateDirect(4)); Tex.params(GL_TEXTURE_2D) }; return blankId }
     private var blank3 = 0
     /** An empty LUT, for nodes without one. */
-    private fun blankLut(): Int { if (blank3 == 0) { val a = IntArray(1); glGenTextures(1, a, 0); blank3 = a[0]; glBindTexture(GL_TEXTURE_3D, blank3); glTexImage3D(GL_TEXTURE_3D, 0, GL_RGBA, 1, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, ByteBuffer.allocateDirect(4)); Tex.params(GL_TEXTURE_3D) }; return blank3 }
+    private fun blankLut(): Int { if (blank3 == 0) { val a = IntArray(1); glGenTextures(1, a, 0); blank3 = a[0]; spare(); glBindTexture(GL_TEXTURE_3D, blank3); glTexImage3D(GL_TEXTURE_3D, 0, GL_RGBA, 1, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, ByteBuffer.allocateDirect(4)); Tex.params(GL_TEXTURE_3D) }; return blank3 }
 
     /** The curve the nodes see, which decides how much the signal changes per stop. */
     private fun working(i: Input): Curve = if (i.source == Source.RAW) (if (i.first) i.target.curve else Curve.DI) else if (i.first && i.source.flat) i.target.curve else i.source.curve
@@ -141,32 +141,46 @@ class Pipeline(private val ctx: Context) {
         draw(t); return t
     }
 
-    /** All nodes. Returns the graded picture and, when asked for, the selection of node [show]. The caller gives both back to [pool]. */
-    fun nodes(src: Tex, g: Grade, i: Input, ms: Long, number: Int, show: Int = -1): Pair<Tex, Tex?> {
-        var cur = src; var before = src; var shown: Tex? = null; val stop = perStop(working(i)); val base = max(full(src)[0], full(src)[1])
-        g.nodes.forEachIndexed { k, n ->
-            if (!n.on || n.idle && k != show && !n.selects) return@forEachIndexed
-            val v = n.at(ms); val side = n.join == Join.PARALLEL || n.join == Join.LAYER; var inp = if (side) before else cur
-            // Noise first, so nothing after it makes the noise stronger.
-            var clean: Tex? = null; if (v[P.NR_LUM.ordinal] > 0 || v[P.NR_CHROMA.ordinal] > 0) { val t = pool.get(src.w, src.h); val p = prog("nr"); p.use(); glUniform1fv(p["uP"], v.size, v, 0); p.tex("uIn", 0, inp.id); p.f("uPix", 1f / src.w, 1f / src.h); draw(t); clean = t; inp = t }
-            val key = key(n, v, inp, k, ms)
-            fun x(q: P) = v[q.ordinal]
-            val r = if (x(P.BLUR) > 0) x(P.BLUR) * x(P.BLUR) * base * .04f + .5f else if (x(P.SHARPEN) > 0) (.5f + 3f * x(P.SHARP_R)) * base / 2000f else 0f
-            val small = if (r > 0) blur(inp, max(.35f, r)) else null
-            val wide = if (listOf(P.DETAIL, P.DEHAZE, P.GLOW, P.HALATION, P.MIST, P.SHADOWS, P.HIGHLIGHTS).any { x(it) != 0f }) blur(inp, base * (if (x(P.GLOW) > 0 || x(P.MIST) > 0) .018f else if (x(P.HALATION) > 0) .009f else .012f)) else null
-            val out = pool.get(src.w, src.h); val p = prog("node"); p.use(); glUniform1fv(p["uP"], v.size, v, 0)
-            p.tex("uIn", 0, inp.id); p.tex("uUnder", 1, cur.id); p.tex("uSmall", 2, (small ?: inp).id); p.tex("uWide", 3, (wide ?: inp).id); p.tex("uKey", 4, key?.id ?: blank())
-            val bits = Tables.curveBits(n); p.tex("uCurves", 5, table("c$k", Tables.CURVE_N, 3, n.curves.joinToString("|") { c -> c.joinToString { it.joinToString(",") } }, GL_CLAMP_TO_EDGE) { Tables.curves(n) })
-            p.tex("uWarp", 6, table("w$k", Tables.WARP_N, Tables.WARP_N, n.warp.joinToString("|") { it.joinToString(",") }, GL_REPEAT) { Tables.warp(n) })
-            val l = lut(n.lut); p.tex("uLut", 7, if (l != 0) l else blankLut(), GL_TEXTURE_3D)
-            p.i("uCurveBits", bits); p.i("uJoin", n.join.ordinal); p.i("uMix", n.mix.ordinal); p.i("uHasKey", if (key != null) 1 else 0); p.i("uHasLut", if (l != 0) 1 else 0); p.i("uHasWarp", if (n.warp.isNotEmpty()) 1 else 0)
-            p.i("uFrame", number); p.f("uStop", stop); p.f("uSize", full(src)[0], full(src)[1]); p.f("uTile", tile?.get(0) ?: 0f, tile?.get(1) ?: 1f); draw(out)
-            pool.give(small); pool.give(wide); if (k == show && key != null) shown = key else pool.give(key); pool.give(clean)
-            // Parallel and layer nodes get the picture that went into the last serial node, so that one is kept.
-            if (!side) { if (before !== src && before !== cur) pool.give(before); before = cur; cur = out } else { if (cur !== before && cur !== src) pool.give(cur); cur = out }
-        }
-        if (before !== src && before !== cur) pool.give(before)
-        return cur to shown
+    /**
+     * All nodes, following their connections (see Graph.kt). Returns the graded picture and, when asked for, the selection of node [show]. With [into], only
+     * the picture that goes into that node is made. The caller gives both back to [pool].
+     */
+    fun nodes(src: Tex, g: Grade, i: Input, ms: Long, number: Int, show: Int = -1, into: Int = -1): Pair<Tex, Tex?> {
+        var shown: Tex? = null; val stop = perStop(working(i)); val base = max(full(src)[0], full(src)[1]); val end = g.nodes.getOrNull(into) ?: g.out; val need = g.before(end)
+        // A picture is given back as soon as nothing needs it any more. A node that changes nothing hands on the picture it got, so pictures are counted, not nodes.
+        val made = HashMap<Int, Tex>(); made[0] = src; val held = java.util.IdentityHashMap<Tex, Int>(); fun hold(t: Tex): Tex { if (t !== src) held[t] = (held[t] ?: 0) + 1; return t }
+        fun drop(t: Tex) { if (t === src) return; val c = (held[t] ?: 1) - 1; if (c <= 0) { held.remove(t); pool.give(t) } else held[t] = c }
+        val list = g.nodes.filter { it.id in need && it !== end } + end; val left = HashMap<Int, Int>(); fun refs(n: Node): List<Int> { val l = n.src.filter { it in need || it == 0 }; return l + (if (n.keyFrom > 0) listOf(n.keyFrom) else emptyList()) + (if (l.size > 1) listOf(g.common(l)) else emptyList()) }
+        for (n in list) for (r in refs(n)) left[r] = (left[r] ?: 0) + 1
+        /** Whether a node is only used as an upper layer: then its picture stays unmixed, and its selection is applied when the layers are put together. */
+        fun raw(n: Node): Boolean { val u = g.users(n.id).filter { it.id in need || it === end }; return u.isNotEmpty() && u.all { it.join == Join.LAYER && it.src.size > 1 && it.src[0] != n.id } && list.none { it.keyFrom == n.id } }
+        /** The picture that goes into a node: one connection, or several put together. */
+        fun gather(n: Node): Tex { val l = n.src.filter { it in made }; if (l.isEmpty()) return src; var cur = hold(made[l[0]]!!); if (l.size == 1) return cur; val com = made[g.common(l)] ?: src
+            for (q in l.drop(1)) { val o = g.find(q); val t = made[q]!!; if (n.join == Join.LAYER && o != null && (!o.on || t === com && n.mix == Mix.NORMAL)) continue
+                val r = hold(pool.get(src.w, src.h)); val p = prog("mix"); p.use(); p.tex("uA", 0, cur.id); p.tex("uB", 1, t.id); p.tex("uC", 2, com.id); p.i("uJoin", if (n.join == Join.LAYER) 2 else 1); p.i("uMix", n.mix.ordinal); draw(r); drop(cur); cur = r }
+            return cur }
+        var result: Tex = src
+        for (n in list) { val got = gather(n); val k = g.nodes.indexOf(n)
+            if (n === end) result = got else if (!n.on || n.idle && k != show && !n.selects) made[n.id] = got else {
+            val v = n.at(ms); var inp = got
+        // Noise first, so nothing after it makes the noise stronger.
+        var clean: Tex? = null; if (v[P.NR_LUM.ordinal] > 0 || v[P.NR_CHROMA.ordinal] > 0) { val t = pool.get(src.w, src.h); val p = prog("nr"); p.use(); glUniform1fv(p["uP"], v.size, v, 0); p.tex("uIn", 0, inp.id); p.f("uPix", 1f / src.w, 1f / src.h); draw(t); clean = t; inp = t }
+        val key = key(n, v, inp, k, ms)
+        fun x(q: P) = v[q.ordinal]
+        val r = if (x(P.BLUR) > 0) x(P.BLUR) * x(P.BLUR) * base * .04f + .5f else if (x(P.SHARPEN) > 0) (.5f + 3f * x(P.SHARP_R)) * base / 2000f else 0f
+        val small = if (r > 0) blur(inp, max(.35f, r)) else null
+        val wide = if (listOf(P.DETAIL, P.DEHAZE, P.GLOW, P.HALATION, P.MIST, P.SHADOWS, P.HIGHLIGHTS).any { x(it) != 0f }) blur(inp, base * (if (x(P.GLOW) > 0 || x(P.MIST) > 0) .018f else if (x(P.HALATION) > 0) .009f else .012f)) else null
+        val out = pool.get(src.w, src.h); val p = prog("node"); p.use(); glUniform1fv(p["uP"], v.size, v, 0)
+        p.tex("uIn", 0, inp.id); p.tex("uUnder", 1, (if (n.keyFrom > 0) made[n.keyFrom] ?: src else inp).id); p.tex("uSmall", 2, (small ?: inp).id); p.tex("uWide", 3, (wide ?: inp).id); p.tex("uKey", 4, key?.id ?: blank())
+        val bits = Tables.curveBits(n); p.tex("uCurves", 5, table("c$k", Tables.CURVE_N, 3, n.curves.joinToString("|") { c -> c.joinToString { it.joinToString(",") } }, GL_CLAMP_TO_EDGE) { Tables.curves(n) })
+        p.tex("uWarp", 6, table("w$k", Tables.WARP_N, Tables.WARP_N, n.warp.joinToString("|") { it.joinToString(",") }, GL_REPEAT) { Tables.warp(n) })
+        val l = lut(n.lut); p.tex("uLut", 7, if (l != 0) l else blankLut(), GL_TEXTURE_3D)
+        p.i("uCurveBits", bits); p.i("uFrom", if (n.keyFrom == 0) 0 else if (n.keyInv) 2 else 1); p.i("uRaw", if (raw(n)) 1 else 0); p.i("uHasKey", if (key != null) 1 else 0); p.i("uHasLut", if (l != 0) 1 else 0); p.i("uHasWarp", if (n.warp.isNotEmpty()) 1 else 0)
+        p.i("uFrame", number); p.f("uStop", stop); p.f("uSize", full(src)[0], full(src)[1]); p.f("uTile", tile?.get(0) ?: 0f, tile?.get(1) ?: 1f); draw(out)
+        pool.give(small); pool.give(wide); if (k == show && key != null) shown = key else pool.give(key); pool.give(clean); drop(got); made[n.id] = hold(out) }
+            for (r in refs(n)) { val c = (left[r] ?: 1) - 1; left[r] = c; if (c == 0 && r != 0) made.remove(r)?.let { drop(it) } }
+            if (n !== end && (left[n.id] ?: 0) == 0) made.remove(n.id)?.let { drop(it) } }
+        return result to shown
     }
 
     /** Draws the finished picture into the target that is bound as [fbo]. */
