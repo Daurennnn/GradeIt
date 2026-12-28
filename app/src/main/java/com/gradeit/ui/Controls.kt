@@ -29,13 +29,15 @@ class Slide(ctx: Context, val label: String, private val min: Float, private val
     var onDone: (() -> Unit)? = null
     /** Keyframe mark at the right: null = the clip can't have any. */
     var key: (() -> Int)? = null; var onKey: (() -> Unit)? = null; var onHold: (() -> Unit)? = null
-    private val tl = ink(0xFFB8B8B8.toInt(), dp(12f)); private val tv = ink(Color.WHITE, dp(12f), align = Paint.Align.RIGHT); private val p = Paint(Paint.ANTI_ALIAS_FLAG); private val taps = Taps()
+    private val tl = ink(Tok.MUTED, dp(12f)); private val tv = ink(Color.WHITE, dp(12f), align = Paint.Align.RIGHT); private val p = Paint(Paint.ANTI_ALIAS_FLAG); private val taps = Taps()
     private var lx = 0f; private var dx = 0f; private var dy = 0f; private var drag = false; private var away = false; private var value = 0f; private val hold = Runnable { if (!drag) { away = true; buzz(HapticFeedbackConstants.LONG_PRESS); onHold?.invoke() } }
     private val left get() = min(dp(118f), width * .34f); private val right get() = width - dp(if (key != null) 78f else 52f)
-    init { contentDescription = label }
-    override fun onMeasure(w: Int, h: Int) = setMeasuredDimension(MeasureSpec.getSize(w), dp(34f).toInt())
+    init { contentDescription = label; isFocusable = true; foreground = Skin(ctx, Variant.ICON) }
+    override fun onMeasure(w: Int, h: Int) = setMeasuredDimension(MeasureSpec.getSize(w), dp(40f).toInt())
+    /** Arrow keys left and right change the value, as with any slider. */
+    override fun onKeyDown(k: Int, e: android.view.KeyEvent): Boolean = if (k == android.view.KeyEvent.KEYCODE_DPAD_LEFT || k == android.view.KeyEvent.KEYCODE_DPAD_RIGHT) performAccessibilityAction(if (k == android.view.KeyEvent.KEYCODE_DPAD_RIGHT) android.view.accessibility.AccessibilityNodeInfo.ACTION_SCROLL_FORWARD else android.view.accessibility.AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD, null) else super.onKeyDown(k, e)
     override fun onDraw(c: Canvas) {
-        val y = height / 2f; val v = get(); val on = abs(v - def) > 1e-4f; tl.color = if (on) Color.WHITE else 0xFFA8A8A8.toInt(); c.drawText(fitText(label, tl, left - dp(6f)), 0f, y + dp(4f), tl); fun x(q: Float) = left + (right - left) * ((q - min) / (max - min)).coerceIn(0f, 1f)
+        val y = height / 2f; val v = get(); val on = abs(v - def) > 1e-4f; tl.color = if (on) Color.WHITE else Tok.MUTED; c.drawText(fitText(label, tl, left - dp(6f)), 0f, y + dp(4f), tl); fun x(q: Float) = left + (right - left) * ((q - min) / (max - min)).coerceIn(0f, 1f)
         p.color = 0xFF3A3A3A.toInt(); p.strokeWidth = dp(2f); c.drawLine(left, y, right, y, p); p.color = 0xFF6A6A6A.toInt(); c.drawLine(x(def), y - dp(5f), x(def), y + dp(5f), p.apply { strokeWidth = dp(1.2f) })
         p.color = tint ?: Theme.accent; p.strokeWidth = dp(2.4f); c.drawLine(x(def), y, x(v), y, p); c.drawCircle(x(v), y, dp(if (drag) 8f else 6f), p); tv.color = if (on) Theme.accent else 0xFF9A9A9A.toInt(); c.drawText(fmt(v), width - dp(if (key != null) 28f else 2f), y + dp(4f), tv)
         key?.let { k -> val s = k(); val cx = width - dp(10f); val r = dp(5.5f); val q = Path().apply { moveTo(cx, y - r); lineTo(cx + r, y); lineTo(cx, y + r); lineTo(cx - r, y); close() }; p.style = if (s == 2) Paint.Style.FILL else Paint.Style.STROKE; p.strokeWidth = dp(1.3f); p.color = if (s > 0) Theme.accent else 0xFF6A6A6A.toInt(); c.drawPath(q, p); p.style = Paint.Style.FILL }
@@ -45,7 +47,7 @@ class Slide(ctx: Context, val label: String, private val min: Float, private val
             MotionEvent.ACTION_DOWN -> { lx = e.x; dx = e.x; dy = e.y; drag = false; away = false; value = get(); postDelayed(hold, 520) }
             MotionEvent.ACTION_MOVE -> { if (!drag && !away) { if (abs(e.x - dx) > dp(7f)) { drag = true; lx = dx + (if (e.x > dx) dp(7f) else -dp(7f)); removeCallbacks(hold); parent.requestDisallowInterceptTouchEvent(true) } else if (abs(e.y - dy) > dp(9f)) { away = true; removeCallbacks(hold) } }
                 if (drag) { val fine = if (abs(e.y - height / 2f) > dp(70f)) .1f else 1f; value = (value + (e.x - lx) / (right - left) * (max - min) * fine).coerceIn(min, max); lx = e.x; val near = abs(value - def) < (max - min) * .008f; val old = get(); val n = if (near) def else value; if (near && old != def) buzz(HapticFeedbackConstants.CLOCK_TICK); set(n); invalidate() } }
-            MotionEvent.ACTION_UP -> { removeCallbacks(hold); if (drag) onDone?.invoke() else if (!away) { if (key != null && e.x > width - dp(26f)) { onKey?.invoke(); invalidate() } else if (taps.up(e, dp(40f))) { set(def); buzz(HapticFeedbackConstants.CONFIRM); invalidate(); onDone?.invoke() } }; drag = false; invalidate() }
+            MotionEvent.ACTION_UP -> { removeCallbacks(hold); if (drag) onDone?.invoke() else if (!away) { if (key != null && e.x > width - dp(40f)) { onKey?.invoke(); invalidate() } else if (taps.up(e, dp(40f))) { set(def); buzz(HapticFeedbackConstants.CONFIRM); invalidate(); onDone?.invoke() } }; drag = false; invalidate() }
             MotionEvent.ACTION_CANCEL -> { removeCallbacks(hold); if (drag) onDone?.invoke(); drag = false; invalidate() }
         }
         return true

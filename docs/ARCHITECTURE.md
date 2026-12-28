@@ -24,7 +24,7 @@ All of this is in one class, [`Pipeline`](../app/src/main/java/com/gradeit/engin
 | `screen` | `EditorActivity`, `Tools`, `ExportSheet` | the editor: layout, undo, menus; the panel of each tool; the export window |
 | `pages` | `LibraryActivity`, `Crash` | the clip list; error reports |
 | `settings` | `Prefs`, `SettingsActivity` | what is remembered |
-| `ui` | `Kit`, `Controls`, `TreeView`, `TimeLine`, `ScopeView`, `Overlay` | theme, menus, dialogs; sliders, wheels, curves, warper; the node tree; the time line; scopes; everything drawn over the picture |
+| `ui` | `Ui` (design system, see [DESIGN.md](DESIGN.md)), `Kit`, `Controls`, `TreeView`, `TimeLine`, `ScopeView`, `Overlay` | theme, menus, dialogs; sliders, wheels, curves, warper; the node tree; the time line; scopes; everything drawn over the picture |
 | `engine` | `Params`, `Grade`, `Graph`, `Pipeline`, `Stage`, `Gl`, `Egl`, `ScopeData`, `Auto`, `Looks`, `Tracking`, `Par` | the numbers of a node; a grade as data; the connections between nodes; the graphics passes; the live preview; helpers for OpenGL; scopes; automatic balance and matching; ready-made looks; tracking |
 | `colour` | `Transform`, `Luts` | log curves, colour spaces, tone curve; reading and writing LUTs |
 | `media` | `Clip`, `Media`, `Mattes`, `Exporter`, `ExportService`, `Thumbs` | clips and the library; facts about files; pictures used as masks; writing files, sound and proxies; the queue in the background; small pictures |

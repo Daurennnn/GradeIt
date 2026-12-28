@@ -28,7 +28,7 @@ class TreeView(ctx: Context) : View(ctx) {
     }
     var host: Host? = null
     /** What a finger does: everything, only move nodes, or draw a frame that picks nodes. */
-    enum class Hand(val label: String, val hint: String) { LINES("Connect", "Drag from a square to a triangle. Drag a line away to disconnect."), GRAB("Grab", "Drag nodes to move them. Tap to pick one or more."), BOX("Select", "Draw a frame around nodes, or tap them.") }
+    enum class Hand(val label: String, val hint: String) { LINES("Connect", "Square to triangle connects. Drag a line away to cut it."), GRAB("Grab", "Drag nodes to move them. Tap to pick one or more."), BOX("Select", "Draw a frame around nodes, or tap them.") }
     var hand = Hand.LINES
     /** Numbers of the nodes picked together. */
     val picked = LinkedHashSet<Int>(); private var frame: RectF? = null

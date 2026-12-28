@@ -17,6 +17,7 @@
         </activity>
         <activity android:name=".EditorActivity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize" />
         <activity android:name=".SettingsActivity" android:exported="false" />
+        <activity android:name=".UiSheetActivity" android:exported="false" />
         <activity android:name=".ErrorLogActivity" android:exported="false" />
         <activity android:name=".CrashActivity" android:exported="false" android:process=":report" android:taskAffinity="com.gradeit.report" android:excludeFromRecents="true" />
         <service android:name=".ExportService" android:exported="false" android:foregroundServiceType="dataSync" />

@@ -29,7 +29,7 @@ class Stage(private val ctx: Context, private val l: Listener) {
     interface Listener {
         /** A small copy of the finished picture, for the scopes: ARGB. */
         fun onScope(px: IntArray, w: Int, h: Int)
-        fun onReady(w: Int, h: Int); fun onTime(ms: Long, playing: Boolean); fun onError(msg: String)
+        fun onReady(w: Int, h: Int); fun onTime(ms: Long, playing: Boolean); /** [lost] = there is no picture to show. */ fun onError(msg: String, lost: Boolean = false)
         /** How long a picture took and at which size it was made. */
         fun onSpeed(ms: Float, w: Int, h: Int)
     }
@@ -74,7 +74,7 @@ class Stage(private val ctx: Context, private val l: Listener) {
         else Thread { try {
             if (c.raw) { val p = RawPhoto.open(ctx, c.uri) { it.light(RAW) }; run { if (my == stamp) { upload(p); opened(p.w, p.h) } } }
             else { val b = Media.photo(ctx, c.uri, STILL); run { if (my == stamp) { still = tex(); GLUtils.texImage2D(GL_TEXTURE_2D, 0, b, 0); Tex.params(GL_TEXTURE_2D); opened(b.width, b.height) }; b.recycle() } }
-        } catch (t: Throwable) { Crash.note("open ${c.name}", t); main.post { if (my == stamp) l.onError("Can't open ${c.name}: ${if (t is OutOfMemoryError) "not enough memory" else t.message}") } } }.start() }
+        } catch (t: Throwable) { Crash.note("open ${c.name}", t); main.post { if (my == stamp) l.onError("Can't open ${c.name}: ${if (t is OutOfMemoryError) "not enough memory" else t.message}", true) } } }.start() }
     /** A new texture. */
     private fun tex(): Int { val a = IntArray(1); glGenTextures(1, a, 0); glBindTexture(GL_TEXTURE_2D, a[0]); return a[0] }
     /** Puts a developed RAW photo on the graphics chip. */
@@ -87,8 +87,8 @@ class Stage(private val ctx: Context, private val l: Listener) {
         ext = Tex.external(); val t = SurfaceTexture(ext); st = t; t.setOnFrameAvailableListener({ if (my == stamp) { hasFrame = true; frame() } }, gl); val s = Surface(t); surf = s; srcW = c.w; srcH = c.h
         val p = MediaPlayer(); player = p; p.setSurface(s)
         val cant = "This phone can't play this video" + if (c.tenBit) ": it has 10 bits per colour, which some phones only record" else ""
-        p.setOnErrorListener { _, a, b -> main.post { l.onError("$cant ($a, $b)") }; true }
-        p.setOnInfoListener { _, a, _ -> if (a == 805) main.post { l.onError(cant) }; false }          // 805 = the sound plays, the picture doesn't
+        p.setOnErrorListener { _, a, b -> main.post { l.onError("$cant ($a, $b)", true) }; true }
+        p.setOnInfoListener { _, a, _ -> if (a == 805) main.post { l.onError(cant, true) }; false }          // 805 = the sound plays, the picture doesn't
         p.setOnSeekCompleteListener { run { seeking = false; val n = nextSeek; if (n >= 0) { nextSeek = -1; seekNow(n) } } }
         p.setOnCompletionListener { playing = false; main.post { l.onTime(c.us / 1000, false) } }
         p.setOnPreparedListener { run { if (my == stamp) { p.isLooping = false; seekNow(posMs); main.post { l.onReady(c.w, c.h) } } } }

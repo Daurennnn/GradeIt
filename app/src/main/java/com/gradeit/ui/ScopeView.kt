@@ -21,7 +21,7 @@ class ScopeView(ctx: Context) : View(ctx) {
     var warn = 0; set(v) { if (field != v) { field = v; invalidate() } }
     /** Whether the last picture has at least one spot in a thousand without any detail: dark, bright. */
     private var lost = booleanArrayOf(false, false)
-    private val plus get() = if (kinds.size < 4) dp(26f) else 0f
+    private val plus get() = if (kinds.size < 4) dp(36f) else 0f
     /** Counts of the last picture for the curve editor: red, green, blue, 64 steps each. */
     var onHist: ((IntArray) -> Unit)? = null
     private var pics = arrayOfNulls<Bitmap>(4); private val work = Executors.newSingleThreadExecutor { r -> Thread(r, "gradeit-scopes") }; private var last: Triple<IntArray, Int, Int>? = null; @Volatile private var waiting = false

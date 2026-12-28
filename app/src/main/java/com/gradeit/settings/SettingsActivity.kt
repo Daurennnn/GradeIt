@@ -18,7 +18,7 @@ class SettingsActivity : Activity() {
     /** Builds the list of settings. */
     private fun build() {
         Theme.load(this); col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(14f).toInt(), 0, dp(14f).toInt(), dp(40f).toInt()) }
-        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(0xFF0B0B0B.toInt()); fitsSystemWindows = true; addView(screenHeader("Settings")); addView(ScrollView(this@SettingsActivity).apply { addView(col); isVerticalScrollBarEnabled = false }, LinearLayout.LayoutParams(-1, 0, 1f)) }
+        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(Tok.BG); fitsSystemWindows = true; addView(screenHeader("Settings")); addView(ScrollView(this@SettingsActivity).apply { addView(col); isVerticalScrollBarEnabled = false }, LinearLayout.LayoutParams(-1, 0, 1f)) }
         section("Preview")
         choice("Preview quality", "Automatic lowers it only while a video plays too slowly. Exports always have full quality", listOf("Automatic", "Full", "Half", "Quarter"), listOf(0, 1, 2, 4).indexOf(p.quality)) { p.quality = listOf(0, 1, 2, 4)[it] }
         toggle("Use proxies", "Small stand-ins for large videos, for smooth scrubbing. Only for looking; exports use the original", p.useProxy) { p.useProxy = it }
@@ -27,7 +27,7 @@ class SettingsActivity : Activity() {
         action("Delete all proxies", "${Proxy.size(this) / 1_000_000} MB in use") { Proxy.clear(this); build() }
         section("Export")
         action("Output folder", Output(this, p).label()) { ExportFolder.pick(this) }; if (p.outTree != null) action("Use the gallery folders again", "Movies and Pictures / ${p.folder}") { p.outTree = null; build() }
-        action("Name of the gallery folder", p.folder) { val e = themedEdit(this, p.folder); themedDialog(this, "Folder", content = e) { p.folder = e.text.toString(); build() } }
+        action("Name of the gallery folder", p.folder) { val e = themedEdit(this, p.folder); e.check = { q -> if (q.isBlank()) "Type a name" else if (q.any { it in "/\\:*?\"<>|" }) "A folder name can't contain / \\ : * ? \" < > |" else null }; themedDialog(this, "Folder", content = e) { p.folder = e.text.toString(); build() } }
         toggle("Keep photo details", "Date, camera and place of the original go into exported JPEGs", p.keepExif) { p.keepExif = it }
         section("Look and feel")
         choice("Theme colour", null, Theme.NAMES, p.themeColor) { p.themeColor = it; recreate() }; choice("App style", "Corners of buttons, menus and windows. Nodes and controls stay as they are", Theme.CORNER_NAMES, p.corners) { p.corners = it; recreate() }; toggle("Vibration", null, p.haptics) { p.haptics = it; Haptics.on = it }
@@ -37,15 +37,15 @@ class SettingsActivity : Activity() {
         setContentView(root)
     }
     /** Heading of a group. */
-    private fun section(t: String) = col.addView(TextView(this).apply { text = t; textSize = 14f; setTextColor(Theme.accent); setPadding(dp(4f).toInt(), dp(20f).toInt(), 0, dp(6f).toInt()) })
+    private fun section(t: String) = col.addView(TextView(this).apply { text = t; textSize = Tok.BODY; setTextColor(Theme.accent); setPadding(dp(4f).toInt(), dp(20f).toInt(), 0, dp(6f).toInt()) })
     /** One line of the settings; [end] = what stands on the right. */
-    private fun card(t: String, sub: String?, end: View?, f: () -> Unit) { val l = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(dp(14f).toInt(), dp(12f).toInt(), dp(14f).toInt(), dp(12f).toInt()); background = android.graphics.drawable.GradientDrawable().apply { setColor(Theme.surface); cornerRadius = Theme.r(dp(10f)) }; setOnClickListener { f() } }; val v = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }; v.addView(TextView(this).apply { text = t; textSize = 15f; setTextColor(Color.WHITE) }); sub?.let { s -> v.addView(TextView(this).apply { text = s; textSize = 12f; setTextColor(0xFF9A9A9A.toInt()) }) }; l.addView(v, LinearLayout.LayoutParams(0, -2, 1f)); end?.let { l.addView(it) }; col.addView(l, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(2f).toInt() }) }
+    private fun card(t: String, sub: String?, end: View?, f: () -> Unit) { val l = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(dp(14f).toInt(), dp(12f).toInt(), dp(14f).toInt(), dp(12f).toInt()); minimumHeight = dp(56f).toInt(); look(Variant.CARD); setOnClickListener { f() } }; val v = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }; v.addView(TextView(this).apply { text = t; textSize = Tok.ACTION; setTextColor(Color.WHITE) }); sub?.let { s -> v.addView(TextView(this).apply { text = s; textSize = Tok.CAPTION; setTextColor(Tok.FAINT) }) }; l.addView(v, LinearLayout.LayoutParams(0, -2, 1f)); end?.let { l.addView(it) }; col.addView(l, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(Tok.XS).toInt() }) }
     /** A line that does something. */
     private fun action(t: String, sub: String?, f: () -> Unit) = card(t, sub, null, f)
     /** A line with a switch. */
-    private fun toggle(t: String, sub: String?, on: Boolean, f: (Boolean) -> Unit) { val s = Switch(this).apply { isChecked = on; thumbTintList = android.content.res.ColorStateList.valueOf(if (on) Theme.accent else 0xFFBBBBBB.toInt()); trackTintList = android.content.res.ColorStateList.valueOf(Theme.a(0x60)); isClickable = false }; card(t, sub, s) { f(!on); val y = (col.parent as ScrollView).scrollY; build(); (col.parent as ScrollView).let { v -> v.post { v.scrollTo(0, y) } } } }
+    private fun toggle(t: String, sub: String?, on: Boolean, f: (Boolean) -> Unit) { val s = Switch(this).apply { isChecked = on; thumbTintList = android.content.res.ColorStateList.valueOf(if (on) Theme.accent else 0xFFBBBBBB.toInt()); trackTintList = android.content.res.ColorStateList.valueOf(Theme.a(0x60)); isClickable = false; isFocusable = false; contentDescription = t }; card(t, sub, s) { f(!on); val y = (col.parent as ScrollView).scrollY; build(); (col.parent as ScrollView).let { v -> v.post { v.scrollTo(0, y) } } } }
     /** A line with a choice of several. */
-    private fun choice(t: String, sub: String?, l: List<String>, cur: Int, f: (Int) -> Unit) { val v = TextView(this).apply { text = l.getOrElse(cur) { l[0] }; textSize = 13f; setTextColor(Theme.accent); setPadding(dp(10f).toInt(), dp(6f).toInt(), 0, dp(6f).toInt()) }; card(t, sub, v) { dropdown(v, l, cur) { val y = (col.parent as ScrollView).scrollY; f(it); if (!isFinishing) { build(); (col.parent as ScrollView).let { s -> s.post { s.scrollTo(0, y) } } } } } }
+    private fun choice(t: String, sub: String?, l: List<String>, cur: Int, f: (Int) -> Unit) { val v = TextView(this).apply { text = l.getOrElse(cur) { l[0] }; textSize = Tok.LABEL; setTextColor(Theme.accent); setPadding(dp(10f).toInt(), dp(6f).toInt(), 0, dp(6f).toInt()) }; card(t, sub, v) { dropdown(v, l, cur) { val y = (col.parent as ScrollView).scrollY; f(it); if (!isFinishing) { build(); (col.parent as ScrollView).let { s -> s.post { s.scrollTo(0, y) } } } } } }
     @Deprecated("Deprecated in Java") override fun onActivityResult(q: Int, r: Int, i: Intent?) { ExportFolder.result(this, q, r, i) }
 }
 

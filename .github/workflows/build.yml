@@ -41,6 +41,9 @@ jobs:
       - name: Tests on the colour maths and the shaders
         run: tools/tests/run.sh
 
+      - name: Contrast of all colours (WCAG AA)
+        run: python3 tools/check_design.py
+
       - name: The code reference is up to date
         run: python3 tools/make_reference.py --check
 

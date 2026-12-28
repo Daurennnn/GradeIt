@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6
+
+- **Easier to hit**: buttons, tabs and choices are 48 dp high for the finger, menus and sliders are taller, too
+- **Easier to read**: all texts reach the contrast of WCAG AA in every theme colour; fewer text sizes and greys
+- **Clear states**: pictures that are loading pulse, files that can't be read say so; opening a clip shows that it is loading, or why it can't be shown, with a way back; the empty library has a button
+- Text boxes say what is wrong instead of ignoring it
+- *Export* and *+ Add* stand out as the main actions
+- Keyboard, S Pen and screen readers: visible focus on all buttons, choices and sliders, arrow keys change sliders, "selected", "disabled" and "loading" are spoken
+- For developers: a design system with tokens and parts, see docs/DESIGN.md
+
 ## 0.5
 
 - **The node tree works like the node editor of DaVinci Resolve**: clip and output, small pictures in every node, green points for pictures, blue ones for selections

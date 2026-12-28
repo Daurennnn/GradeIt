@@ -59,20 +59,20 @@ class Panels(private val d: Desk) {
     /** Puts a view below the others. */
     private fun add(v: View, h: Int = -2, top: Float = 0f) { col.addView(v, LinearLayout.LayoutParams(-1, h).apply { topMargin = px(top) }) }
     /** A button; [on] = highlighted. */
-    private fun button(t: String, on: Boolean = false, f: (View) -> Unit) = TextView(c).apply { text = t; textSize = 12.5f; gravity = Gravity.CENTER; maxLines = 1; setTextColor(if (on) Theme.accent else Color.WHITE); setPadding(px(11f), px(8f), px(11f), px(8f)); background = android.graphics.drawable.GradientDrawable().apply { setColor(Theme.surface2); cornerRadius = Theme.r(c.dp(10f)); if (on) setStroke(px(1.2f), Theme.accent) }; setOnClickListener { f(it) }; squishy() }
+    private fun button(t: String, on: Boolean = false, f: (View) -> Unit) = uiButton(c, t, Variant.SECONDARY, on, f)
     /** Several views side by side; can be scrolled when they don't fit. */
-    private fun row(vararg v: View, even: Boolean = false, top: Float = 6f) { val l = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL }; v.forEachIndexed { i, x -> l.addView(x, LinearLayout.LayoutParams(if (even) 0 else -2, -2, if (even) 1f else 0f).apply { if (i > 0) leftMargin = px(6f) }) }; if (even) add(l, top = top) else add(HorizontalScrollView(c).apply { isHorizontalScrollBarEnabled = false; addView(l) }, top = top) }
+    private fun row(vararg v: View, even: Boolean = false, top: Float = 0f) { val l = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL }; v.forEachIndexed { i, x -> l.addView(x, LinearLayout.LayoutParams(if (even) 0 else -2, -2, if (even) 1f else 0f).apply { if (i > 0) leftMargin = px(6f) }) }; if (even) add(l, top = top) else add(HorizontalScrollView(c).apply { isHorizontalScrollBarEnabled = false; addView(l) }, top = top) }
     /** One small picture of the row: name, chosen or not, and the grade it shows. */
     private class Tile(val name: String, val on: Boolean, val grade: Grade)
     /** A row of small pictures: this clip with different grades. */
     private fun tiles(l: List<Tile>, tap: (Int, View) -> Unit, hold: ((Int) -> Unit)? = null) { if (l.isEmpty()) return; val r = LinearLayout(c); l.forEachIndexed { i, t -> val im = ImageView(c).apply { scaleType = ImageView.ScaleType.CENTER_CROP; setBackgroundColor(Theme.surface2); if (t.on) { val p = px(2f); setPadding(p, p, p, p); setBackgroundColor(Theme.accent) } }
-            val cell = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; addView(im, LinearLayout.LayoutParams(px(96f), px(68f))); addView(TextView(c).apply { text = t.name; textSize = 11.5f; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END; gravity = Gravity.CENTER; setTextColor(if (t.on) Theme.accent else Color.WHITE); setPadding(0, px(4f), 0, 0) }, LinearLayout.LayoutParams(px(96f), -2)); setOnClickListener { tap(i, it) }; if (hold != null) setOnLongClickListener { hold(i); true }; squishy() }
+            val cell = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; addView(im, LinearLayout.LayoutParams(px(96f), px(68f))); addView(TextView(c).apply { text = t.name; textSize = Tok.CAPTION; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END; gravity = Gravity.CENTER; setTextColor(if (t.on) Theme.accent else Color.WHITE); setPadding(0, px(4f), 0, 0) }, LinearLayout.LayoutParams(px(96f), -2)); setOnClickListener { tap(i, it) }; if (hold != null) setOnLongClickListener { hold(i); true }; squishy() }
             r.addView(cell, LinearLayout.LayoutParams(-2, -2).apply { rightMargin = px(8f) }); if (i < 60) d.stage.small(t.grade, 200) { im.setImageBitmap(it) } }
         add(HorizontalScrollView(c).apply { isHorizontalScrollBarEnabled = false; addView(r) }, top = 6f) }
     /** Small explaining text. */
-    private fun note(t: String) = add(TextView(c).apply { text = t; textSize = 11.5f; setTextColor(0xFF8E8E8E.toInt()) }, top = 6f)
+    private fun note(t: String) = add(TextView(c).apply { text = t; textSize = Tok.CAPTION; setTextColor(Tok.FAINT) }, top = 6f)
     /** Small heading. */
-    private fun head(t: String) = add(TextView(c).apply { text = t; textSize = 11.5f; setTextColor(Theme.soft); letterSpacing = .06f }, top = 10f)
+    private fun head(t: String) = add(TextView(c).apply { text = t; textSize = Tok.CAPTION; setTextColor(Theme.soft); letterSpacing = .06f }, top = 10f)
     /** A slider for a control of the node, with a keyframe mark for videos. */
     private fun slide(p: P, label: String = p.label, scale: Float = 100f, tint: Int? = null, fmt: ((Float) -> String)? = null) { val n = d.node
         val s = Slide(c, label, p.min, p.max, p.def, { n.at(d.nowMs())[p.ordinal] }, fmt ?: { v -> val x = (v - (if (p.def == 1f && scale == 100f) 0f else 0f)) * scale; if (scale >= 50) "%.0f".format(Locale.US, x) else "%.2f".format(Locale.US, x) }, tint) { v -> put(n, p, v) }; s.onDone = { d.done() }; s.onHold = { type(label, p, scale) }
@@ -84,7 +84,7 @@ class Panels(private val d: Desk) {
     /** Sets or removes a keyframe. */
     private fun keyframe(n: Node, p: P) { val t = d.nowMs(); val m = n.keys[p]; if (m == null) { n.keys[p] = java.util.TreeMap<Long, FloatArray>().apply { put(t, floatArrayOf(n[p])) }; c.pill("Keyframe set. Move to another moment and change the value: the app changes it evenly in between") } else { val k = near(m, t); if (k in m) { m.remove(k); if (m.isEmpty()) n.keys.remove(p) } else m[t] = floatArrayOf(lerp(m, t)[0]) }; d.touch(); d.done() }
     /** Typing a value by hand. */
-    private fun type(label: String, p: P, scale: Float) { val e = themedEdit(c, "%.2f".format(Locale.US, d.node.at(d.nowMs())[p.ordinal] * scale)).apply { inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL or android.text.InputType.TYPE_NUMBER_FLAG_SIGNED }; themedDialog(c, label, "From ${"%.0f".format(p.min * scale)} to ${"%.0f".format(p.max * scale)}", e) { e.text.toString().replace(',', '.').toFloatOrNull()?.let { put(d.node, p, it / scale); d.done(); d.again() } } }
+    private fun type(label: String, p: P, scale: Float) { val e = themedEdit(c, "%.2f".format(Locale.US, d.node.at(d.nowMs())[p.ordinal] * scale)).apply { inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL or android.text.InputType.TYPE_NUMBER_FLAG_SIGNED; check = { q -> if (q.replace(',', '.').toFloatOrNull() == null) "Type a number" else null } }; themedDialog(c, label, "From ${"%.0f".format(p.min * scale)} to ${"%.0f".format(p.max * scale)}", e) { e.text.toString().replace(',', '.').toFloatOrNull()?.let { put(d.node, p, it / scale); d.done(); d.again() } } }
 
     // ---- wheels
     /** A wheel for four controls: red, green, blue and all together. [k] = how far the rim is. */
@@ -188,11 +188,11 @@ class Panels(private val d: Desk) {
         fun into(open: Node, f: () -> Unit) = ch { f(); d.openNode(g.nodes.indexOf(open).coerceAtLeast(0)) }
         picked.retainAll(g.nodes.map { it.id }.toSet()); v.hand = d.hand; v.picked.addAll(picked); if (seen == g.nodes.map { it.id }.toSet()) v.camera = tree?.camera; seen = g.nodes.map { it.id }.toSet(); tree = v; v.show(g, n.id); shoot(v, g)
         // As tall as fits, so that the first row of buttons below it can still be seen; more on demand.
-        if (d.hand == TreeView.Hand.LINES) picked.clear(); add(v, if (tall) px(460f) else maxOf(px(190f), d.room - px(92f)))
+        if (d.hand == TreeView.Hand.LINES) picked.clear(); add(v, if (tall) px(460f) else maxOf(px(190f), d.room - px(96f)))
         val acts = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }; add(acts, top = 6f)
         // What can be done with the picked nodes, below the tree.
-        fun fill() { acts.removeAllViews(); val l = g.nodes.filter { it.id in picked }; if (l.isEmpty()) { acts.addView(TextView(c).apply { text = d.hand.hint; textSize = 11.5f; setTextColor(0xFF8E8E8E.toInt()) }); return }
-            val can = l.filter { it.kind == Kind.NODE }; val on = can.any { it.on }; val b = LinearLayout(c); fun put(x: View) = b.addView(x, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = px(6f) })
+        fun fill() { acts.removeAllViews(); val l = g.nodes.filter { it.id in picked }; if (l.isEmpty()) { acts.addView(TextView(c).apply { text = d.hand.hint; textSize = Tok.CAPTION; setTextColor(Tok.FAINT) }); return }
+            val can = l.filter { it.kind == Kind.NODE }; val on = can.any { it.on }; val b = LinearLayout(c); acts.setPadding(0, 0, 0, 0); fun put(x: View) = b.addView(x, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = px(6f) })
             if (can.isNotEmpty()) put(button(if (on) "Turn off (${can.size})" else "Turn on (${can.size})") { into(n) { can.forEach { it.on = !on } } })
             put(button("Delete (${l.size})") { val before = g.nodes.count { it.kind == Kind.NODE }; into(n) { l.sortedBy { it.kind == Kind.NODE }.forEach { if (it in g.nodes) g.drop(it) }; picked.clear() }; c.pill(if (can.size >= before) "Deleted. One node always stays. Undo brings the others back" else "Deleted. Undo brings them back") })
             put(button("Pick none") { picked.clear(); v.picked.clear(); v.invalidate(); fill() }); acts.addView(b) }
