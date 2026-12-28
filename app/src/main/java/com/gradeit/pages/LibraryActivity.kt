@@ -18,7 +18,7 @@ class LibraryActivity : Activity() {
     private val clips get() = Library.all(this); private val tell = { queue() }; private lateinit var work: TextView
 
     override fun onCreate(b: Bundle?) {
-        super.onCreate(b); Crash.install(this); Theme.load(this); Haptics.on = Prefs(this).haptics; val dp = { v: Float -> dp(v).toInt() }
+        super.onCreate(b); Crash.install(this); Theme.load(this); look = Theme.stamp; Haptics.on = Prefs(this).haptics; val dp = { v: Float -> dp(v).toInt() }
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(0xFF0B0B0B.toInt()); fitsSystemWindows = true }
         fun t(s: String, z: Float, c: Int = Color.WHITE, f: (() -> Unit)? = null) = TextView(this).apply { text = s; textSize = z; setTextColor(c); gravity = Gravity.CENTER; setPadding(dp(12f), dp(9f), dp(12f), dp(9f)); if (f != null) { setOnClickListener { f() }; squishy() } }
         val top = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(dp(14f), dp(16f), dp(8f), dp(8f)) }; title = t("GradeIt", 25f).apply { setPadding(0, 0, 0, 0); typeface = android.graphics.Typeface.create("sans-serif-medium", 0) }; top.addView(title); count = t("", 12.5f, 0xFF8A8A8A.toInt()); top.addView(count, LinearLayout.LayoutParams(0, -2, 1f)); count.gravity = Gravity.START; top.addView(t("⚙", 20f) { startActivity(Intent(this, SettingsActivity::class.java)) }.apply { contentDescription = "Settings" }); top.addView(t("+ Add", 14.5f, Theme.accent) { add() }.apply { background = android.graphics.drawable.GradientDrawable().apply { setColor(Theme.surface2); cornerRadius = Theme.r(dp(12f).toFloat()) } }); root.addView(top)
@@ -30,7 +30,9 @@ class LibraryActivity : Activity() {
         setContentView(root); grid.adapter = adapter; if (b == null) receive(intent)
     }
     override fun onNewIntent(i: Intent) { super.onNewIntent(i); receive(i) }
-    override fun onResume() { super.onResume(); refresh(); ExportService.listeners.add(tell); queue() }
+    private var look = 0
+    /** Back in front, e.g. from the settings: a new style shows at once. */
+    override fun onResume() { super.onResume(); Theme.load(this); if (look != Theme.stamp) { recreate(); return }; refresh(); ExportService.listeners.add(tell); queue() }
     override fun onPause() { super.onPause(); ExportService.listeners.remove(tell) }
     @Deprecated("Deprecated in Java") override fun onBackPressed() { if (picked.isNotEmpty()) { picked.clear(); refresh() } else @Suppress("DEPRECATION") super.onBackPressed() }
 
@@ -68,7 +70,7 @@ class LibraryActivity : Activity() {
 
     private val adapter = object : BaseAdapter() {
         override fun getCount() = clips.size; override fun getItem(i: Int) = clips[i]; override fun getItemId(i: Int) = i.toLong()
-        override fun getView(i: Int, old: View?, p: ViewGroup?): View { val c = clips[i]; val v = old as? FrameLayout ?: FrameLayout(this@LibraryActivity).apply { addView(ImageView(context).apply { scaleType = ImageView.ScaleType.CENTER_CROP }, FrameLayout.LayoutParams(-1, dp(112f).toInt())); addView(TextView(context).apply { textSize = 11.5f; setTextColor(Color.WHITE); maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.MIDDLE; setPadding(dp(6f).toInt(), dp(4f).toInt(), dp(6f).toInt(), dp(4f).toInt()); setBackgroundColor(0xB0000000.toInt()) }, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM)); addView(TextView(context).apply { textSize = 10.5f; setTextColor(Color.WHITE); setPadding(dp(5f).toInt(), dp(2f).toInt(), dp(5f).toInt(), dp(2f).toInt()); setBackgroundColor(0x90000000.toInt()) }, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.END)) }
+        override fun getView(i: Int, old: View?, p: ViewGroup?): View { val c = clips[i]; val v = old as? FrameLayout ?: FrameLayout(this@LibraryActivity).apply { clipToOutline = true; outlineProvider = object : android.view.ViewOutlineProvider() { override fun getOutline(q: View, o: android.graphics.Outline) = o.setRoundRect(0, 0, q.width, q.height, Theme.r(context.dp(12f))) }; addView(ImageView(context).apply { scaleType = ImageView.ScaleType.CENTER_CROP }, FrameLayout.LayoutParams(-1, dp(112f).toInt())); addView(TextView(context).apply { textSize = 11.5f; setTextColor(Color.WHITE); maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.MIDDLE; setPadding(dp(6f).toInt(), dp(4f).toInt(), dp(6f).toInt(), dp(4f).toInt()); setBackgroundColor(0xB0000000.toInt()) }, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM)); addView(TextView(context).apply { textSize = 10.5f; setTextColor(Color.WHITE); setPadding(dp(5f).toInt(), dp(2f).toInt(), dp(5f).toInt(), dp(2f).toInt()); setBackgroundColor(0x90000000.toInt()) }, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.END)) }
             val im = v.getChildAt(0) as ImageView; im.tag = c.id; im.setBackgroundColor(Theme.surface); im.setImageBitmap(null); Thumbs.get(this@LibraryActivity, c) { b -> runOnUiThread { if (im.tag == c.id && b != null) im.setImageBitmap(b) } }?.let { im.setImageBitmap(it) }; (v.getChildAt(1) as TextView).text = c.name; val s = c.us / 1_000_000; (v.getChildAt(2) as TextView).text = (if (c.video) String.format(Locale.US, "▶ %d:%02d", s / 60, s % 60) else if (c.raw) "RAW" else "Photo") + (if (c.grade.touched) "  ●" else "") + (if (c.video && Proxy.uri(this@LibraryActivity, c) != null) "  P" else "")
             v.foreground = if (c.id in picked) android.graphics.drawable.GradientDrawable().apply { setColor(Theme.a(0x30)); setStroke(dp(3f).toInt(), Theme.accent) } else null; v.contentDescription = c.name; return v }
     }

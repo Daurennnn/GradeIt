@@ -65,10 +65,13 @@ object Theme {
     const val CORNER_DEFAULT = 2
     /** Corner style factor: 1 rounded, 0.4 slightly rounded, 0 straight. */
     @JvmStatic var corner = CORNER_F[CORNER_DEFAULT]
+    /** Goes up when colour or corners have changed, so that open screens know they have to be built again. */
+    var stamp = 0; private set
+    /** Reads colour and corners from the settings. */
     fun load(ctx: Context) {
-        val sp = settingsFile(ctx)
+        val sp = settingsFile(ctx); val a = accent; val c = corner
         accent = COLORS.getOrElse(sp.getInt("themeColor", 0)) { COLORS[0] }
-        corner = CORNER_F.getOrElse(sp.getInt("corners", CORNER_DEFAULT)) { CORNER_F[CORNER_DEFAULT] }
+        corner = CORNER_F.getOrElse(sp.getInt("corners", CORNER_DEFAULT)) { CORNER_F[CORNER_DEFAULT] }; if (a != accent || c != corner) stamp++
     }
     /** How far on-screen text is turned to stay upright with the phone: 0, 90, 180 or 270 (camera screen). */
     @JvmStatic var uiRot = 0; set(v) { if (field != v) { field = v; rotListeners.toList().forEach { it(v) } } }

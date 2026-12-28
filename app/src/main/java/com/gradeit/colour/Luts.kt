@@ -126,12 +126,18 @@ object Luts {
     fun names(ctx: Context): List<String> = dir(ctx).listFiles()?.filter { it.name.endsWith(".cube") }?.map { it.name.removeSuffix(".cube") }?.sortedBy { it.lowercase() } ?: emptyList()
     /** A LUT by name, null when it is missing or damaged. */
     fun load(ctx: Context, name: String): CubeLut? = synchronized(cache) { cache[name] ?: runCatching { CubeLut.parse(name, File(dir(ctx), "$name.cube").readText()) }.getOrNull()?.also { cache[name] = it } }
-    /** Reads a picked file. Throws with a readable reason when it isn't a LUT. */
-    fun open(ctx: Context, uri: Uri): CubeLut {
+    /** Reads a picked file: a LUT, or a .zip with LUTs in it. Throws with a readable reason when there is none. */
+    fun open(ctx: Context, uri: Uri): List<CubeLut> {
         val bytes = ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: throw IllegalArgumentException("the file can't be read")
-        val name = (Media.name(ctx, uri) ?: "LUT").replace(Regex("\\.(cube|3dl|png|jpe?g|txt)$", RegexOption.IGNORE_CASE), "").replace(Regex("[^A-Za-z0-9 _.-]"), "_").take(60).ifBlank { "LUT" }
-        return CubeLut.read(name, bytes)
+        if (bytes.size > 3 && bytes[0] == 'P'.code.toByte() && bytes[1] == 'K'.code.toByte()) return unzip(bytes)
+        return listOf(CubeLut.read(named(Media.name(ctx, uri) ?: "LUT"), bytes))
     }
+    /** A file name as the name of a LUT. */
+    private fun named(s: String) = s.replace(Regex("\\.(cube|3dl|png|jpe?g|txt)$", RegexOption.IGNORE_CASE), "").replace(Regex("[^A-Za-z0-9 _.-]"), "_").take(60).ifBlank { "LUT" }
+    /** All .cube and .3dl files of a .zip. At most 200 of them and 40 MB each, so that a damaged file can't fill the memory. */
+    private fun unzip(b: ByteArray): List<CubeLut> { val l = ArrayList<CubeLut>(); java.util.zip.ZipInputStream(b.inputStream()).use { z -> while (l.size < 200) { val e = z.nextEntry ?: break; val n = e.name.substringAfterLast('/'); if (e.isDirectory || n.startsWith(".") || "__MACOSX" in e.name || !Regex("(?i).+\\.(cube|3dl)").matches(n)) continue
+            val o = java.io.ByteArrayOutputStream(); val q = ByteArray(65536); while (o.size() < 40_000_000) { val k = z.read(q); if (k < 0) break; o.write(q, 0, k) }; runCatching { CubeLut.read(named(n), o.toByteArray()) }.onSuccess { l.add(it) } } }
+        require(l.isNotEmpty()) { "there is no LUT in this .zip" }; return l }
     /** .cube text of a table; [n] points per side, red changing fastest. */
     fun text(title: String, n: Int, d: FloatArray): String { val sb = StringBuilder(d.size * 9).append("TITLE \"").append(title.replace('"', ' ')).append("\"\nLUT_3D_SIZE ").append(n).append('\n')
         for (i in d.indices) sb.append(String.format(java.util.Locale.US, "%.6f", d[i])).append(if (i % 3 == 2) '\n' else ' '); return sb.toString() }
