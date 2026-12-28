@@ -3,7 +3,7 @@ in vec2 uv; out vec4 color;
 uniform sampler2D uIn, uBefore, uKey;
 uniform int uCst;                           // transform here
 uniform highp sampler3D uLut; uniform int uHasLut;
-uniform int uView;                          // 0 picture, 1 selection on grey, 2 selection black and white, 3 false colour, 4 clipping warning
+uniform int uView;                          // 0 picture, 1 selection on grey, 2 selection black and white, 3 false colour, 4 clipping warning, 5 only dark, 6 only bright
 uniform int uSplit;                         // 0 off, 1 left | right, 2 top | bottom
 uniform float uAt;                          // where the line is
 uniform float uDither;                      // one step of the target's bit depth
@@ -28,7 +28,7 @@ void main() {
     if (uView == 1) c = mix(vec3(y * 0.35 + 0.18), c, texture(uKey, p).r);
     if (uView == 2) c = vec3(texture(uKey, p).r);
     if (uView == 3) c = falseColour(y);
-    if (uView == 4) { float t = step(0.5, fract((gl_FragCoord.x + gl_FragCoord.y) / 14.0)); if (max(raw.r, max(raw.g, raw.b)) >= 0.995) c = mix(c, vec3(1.0, 0.0, 0.0), t); if (max(raw.r, max(raw.g, raw.b)) <= 0.004) c = mix(c, vec3(0.1, 0.3, 1.0), t); }
+    if (uView >= 4) { float t = step(0.5, fract((gl_FragCoord.x + gl_FragCoord.y) / 14.0)); if (uView != 5 && max(raw.r, max(raw.g, raw.b)) >= 0.995) c = mix(c, vec3(1.0, 0.0, 0.0), t); if (uView != 6 && max(raw.r, max(raw.g, raw.b)) <= 0.004) c = mix(c, vec3(0.1, 0.3, 1.0), t); }
     if (uSplit > 0 && abs(s - uAt) * (uSplit == 1 ? uSize.x : uSize.y) < 1.0) c = vec3(1.0);
     color = vec4(clamp(c + (hash(gl_FragCoord.xy) - 0.5) * uDither, 0.0, 1.0), 1.0);
 }
