@@ -4,10 +4,10 @@ Every class and function, with the explanation from the code and a link to it. M
 this file, improve the comment in the code instead. For the ideas behind it, read [HOW_IT_WAS_MADE.md](HOW_IT_WAS_MADE.md).
 
 - **Screens (screen/, pages/, settings/)**: [EditorActivity](#editoractivitykt) · [Tools](#toolskt) · [ExportSheet](#exportsheetkt) · [LibraryActivity](#libraryactivitykt) · [SettingsActivity](#settingsactivitykt) · [Prefs](#prefskt) · [Crash](#crashkt)
-- **Building blocks of the screens (ui/)**: [Kit](#kitkt) · [Controls](#controlskt) · [TreeView](#treeviewkt) · [ScopeView](#scopeviewkt) · [Overlay](#overlaykt)
+- **Building blocks of the screens (ui/)**: [Kit](#kitkt) · [Controls](#controlskt) · [TreeView](#treeviewkt) · [TimeLine](#timelinekt) · [ScopeView](#scopeviewkt) · [Overlay](#overlaykt)
 - **Grading engine (engine/)**: [Params](#paramskt) · [Grade](#gradekt) · [Graph](#graphkt) · [Pipeline](#pipelinekt) · [Stage](#stagekt) · [Gl](#glkt) · [Egl](#eglkt) · [ScopeData](#scopedatakt) · [Auto](#autokt) · [Looks](#lookskt) · [Tracking](#trackingkt) · [Par](#parkt)
 - **Colour (colour/)**: [Transform](#transformkt) · [Luts](#lutskt)
-- **Clips and exports (media/)**: [Clip](#clipkt) · [Media](#mediakt) · [Exporter](#exporterkt) · [ExportService](#exportservicekt) · [Thumbs](#thumbskt)
+- **Clips and exports (media/)**: [Clip](#clipkt) · [Media](#mediakt) · [Mattes](#matteskt) · [Exporter](#exporterkt) · [ExportService](#exportservicekt) · [Thumbs](#thumbskt)
 - **Files (files/)**: [RawPhoto](#rawphotokt) · [Ljpg](#ljpgkt) · [Tiff](#tiffkt) · [Output](#outputkt)
 
 # Screens (screen/, pages/, settings/)
@@ -15,96 +15,107 @@ this file, improve the comment in the code instead. For the ideas behind it, rea
 ## EditorActivity.kt
 
 - [`class EditorActivity : Activity(), Stage.Listener, Desk`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L24): The grading desk. From top to bottom: bar, picture, time line (videos), scopes, nodes, tools, controls. Held sideways, the picture is on the left and the controls on the right. This class holds the clip and the undo steps; pictures come from [Stage], controls from [Panels].
-  - [`txt(t: String, s: Float, f: ((View) -> Unit)? = null)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L49): A text button or label of the editor.
-  - [`build()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L53): Builds the screen for the way the phone is held.
-  - [`kinds()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L74): The scopes that are shown, from the settings.
-  - [`fit()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L76): Gives the picture the largest area with the right shape.
-  - [`cropFull(): Pair<Int, Int>`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L78): While cropping, the whole turned picture is shown.
-  - [`wire()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L81): Connects gestures on the picture with what they do.
-  - [`look(): Look2`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L85): How the picture is shown now: view, comparison, magnified part.
-  - [`over0()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L87): The overlay, or null while the screen is being built.
-  - [`shownGeo(): Geo`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L89): While cropping, the whole picture is shown; otherwise the cropped one.
-  - [`sign()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L95): Says what is special about the picture that is shown, so nobody wonders about odd colours; a tap goes back to normal.
-  - [`plain()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L97): Back to the normal view, one thing at a time.
-  - [`push()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L99): Hands the present settings to the preview.
-  - [`rows(): List<HorizontalScrollView>`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L108): Rows of buttons in the panel that can be scrolled sideways.
-  - [`endPick()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L111): Ends picking a colour.
-  - [`progress(t: String, stop: () -> Unit): Pair<android.app.Dialog, (Float) -> Unit>`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L123): Small window with progress and a stop button.
-  - [`track()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L126): The window's outline follows its track.
-  - [`fillNodes()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L131): Draws the row of nodes.
-  - [`addNode(j: Join)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L135): Adds a node after the open one.
-  - [`nodeMenu(v: View, i: Int)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L138): Menu of a node: on and off, copy, move, delete.
-  - [`toTab()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L143): Moves the row of tools so that the open one is in the middle.
-  - [`allTools()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L148): All tools at a glance, in groups.
-  - [`fillTabs()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L153): Draws the row of tools.
-  - [`state()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L159): Everything undo can bring back, as text.
-  - [`remember()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L161): Adds an undo step if something has changed.
-  - [`marks()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L163): Greys undo and redo when there is nothing to do.
-  - [`undo()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L165): One step back.
-  - [`redo()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L167): One step forward again.
-  - [`apply()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L169): Puts the state of the present undo step back.
-  - [`compareMenu(v: View)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L174): Menu for comparing and for the view aids.
-  - [`refMenu(v: View)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L178): Chooses the clip to compare with.
-  - [`showScopes(on: Boolean)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L182): Shows the scopes, or in their place a line that brings them back.
-  - [`setScopes(l: List<Scope>)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L184): Another set of scopes, remembered.
-  - [`addScope(v: View)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L186): Chooses a scope to add.
-  - [`scopeMenu(v: View, i: Int)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L188): Menu of a scope.
-  - [`more(v: View)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L191): The menu behind the three dots.
-  - [`matchMenu(v: View)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L195): List of clips whose colours can be taken over.
-  - [`match(b: android.graphics.Bitmap)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L197): Brings the colours of this clip near those of another one, in the node that is open.
-  - [`frameMenu(v: View)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L199): Menu of the time: single frames, in and out point, keyframes.
-  - [`keys(): List<Long>`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L201): Times of all keyframes of the open node.
-  - [`refreshKeys()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L203): Shows the keyframes in the time line.
-  - [`reopen()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L205): Opens the clip again, with or without its proxy.
-  - [`facts()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L212): Size, frame rate and kind of the clip in one line.
-  - [`tick()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L216): Shows the present moment.
-  - [`refreshSlides()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L218): Sliders with keyframes show the value of the new moment.
+  - [`onResume()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L45): Back from the settings: a new app style shows at once.
+  - [`txt(t: String, s: Float, f: ((View) -> Unit)? = null)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L53): A text button or label of the editor.
+  - [`build()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L57): Builds the screen for the way the phone is held.
+  - [`kinds()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L80): The scopes that are shown, from the settings.
+  - [`fit()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L82): Gives the picture the largest area with the right shape.
+  - [`cropFull(): Pair<Int, Int>`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L84): While cropping, the whole turned picture is shown.
+  - [`wire()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L87): Connects gestures on the picture with what they do.
+  - [`look(): Look2`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L91): How the picture is shown now: view, comparison, magnified part.
+  - [`over0()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L93): The overlay, or null while the screen is being built.
+  - [`shownGeo(): Geo`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L95): While cropping, the whole picture is shown; otherwise the cropped one.
+  - [`sign()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L101): Says what is special about the picture that is shown, so nobody wonders about odd colours; a tap goes back to normal.
+  - [`plain()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L103): Back to the normal view, one thing at a time.
+  - [`push()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L105): Hands the present settings to the preview.
+  - [`rows(): List<HorizontalScrollView>`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L114): Rows of buttons in the panel that can be scrolled sideways.
+  - [`endPick()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L117): Ends picking a colour.
+  - [`progress(t: String, stop: () -> Unit): Pair<android.app.Dialog, (Float) -> Unit>`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L129): Small window with progress and a stop button.
+  - [`track()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L132): The window's outline follows its track.
+  - [`fillNodes()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L137): Draws the row of nodes.
+  - [`sign(t: String)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L148): Small sign between two nodes of the row.
+  - [`choose(g: Grade, n: Node)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L150): Opens a node by the row.
+  - [`card(on: Boolean, col: Int = Theme.surface2)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L152): Background of a node in the row. Nodes always look the same, whatever the app style.
+  - [`chip(g: Grade, n: Node, open: Node)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L154): One node of the row.
+  - [`stack(g: Grade, m: Node, l: List<Node>, open: Node): View`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L156): Nodes side by side as a stack of cards: the open one on top, or how many there are. A tap spreads them out, holding shows them as a list.
+  - [`opened(g: Grade, m: Node, b: List<List<Node>>, open: Node)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L161): The same nodes spread out in a frame, branch by branch, with a button to stack them again.
+  - [`addNode(j: Join)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L165): Adds a node after the open one.
+  - [`putMatte(u: android.net.Uri)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L169): Puts a picture in as a matte and connects it with the open node.
+  - [`nodeMenu(v: View, i: Int)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L173): Menu of a node: on and off, copy, move, delete.
+  - [`tab(name: String, on: Boolean, line: Boolean = true, f: () -> Unit)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L183): One word in the bar of tools; the open one is underlined.
+  - [`fillTabs()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L185): Draws the bar of groups at the bottom and, above the controls, the tools of the open group.
+  - [`state()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L202): Everything undo can bring back, as text.
+  - [`remember()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L204): Adds an undo step if something has changed.
+  - [`marks()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L206): Greys undo and redo when there is nothing to do.
+  - [`undo()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L208): One step back.
+  - [`redo()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L210): One step forward again.
+  - [`apply()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L212): Puts the state of the present undo step back.
+  - [`compareMenu(v: View)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L217): Menu for comparing and for the view aids.
+  - [`refMenu(v: View)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L221): Chooses the clip to compare with.
+  - [`showScopes(on: Boolean)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L225): Shows the scopes, or in their place a line that brings them back.
+  - [`setScopes(l: List<Scope>)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L227): Another set of scopes, remembered.
+  - [`addScope(v: View)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L229): Chooses a scope to add.
+  - [`scopeMenu(v: View, i: Int)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L231): Menu of a scope.
+  - [`more(v: View)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L234): The menu behind the three dots.
+  - [`matchMenu(v: View)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L238): List of clips whose colours can be taken over.
+  - [`match(b: android.graphics.Bitmap)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L240): Brings the colours of this clip near those of another one, in the node that is open.
+  - [`frameMenu(v: View)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L242): Menu of the time: single frames, in and out point, keyframes.
+  - [`keys(): List<Long>`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L244): Times of all keyframes of the open node.
+  - [`refreshKeys()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L246): Shows the keyframes in the time line.
+  - [`reopen()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L248): Opens the clip again, with or without its proxy.
+  - [`facts()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L255): Size, frame rate and kind of the clip in one line.
+  - [`tick()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L259): Shows the present moment.
+  - [`refreshSlides()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L261): Sliders with keyframes show the value of the new moment.
 
 ## Tools.kt
 
 - [`class Tool(val label: String, val help: String)`](../app/src/main/java/com/gradeit/screen/Tools.kt#L11): Tools of the editor, in the order of the tabs.
-- [`interface Desk`](../app/src/main/java/com/gradeit/screen/Tools.kt#L31): What the panels need from the editor.
-  - [`sample(node: Int, f: (Sample) -> Unit); fun setView(v: Int); val viewKind: Int; fun nowMs(): Long; fun addLut(); fun track(back: Boolean); fun addNode(j: Join); fun n …`](../app/src/main/java/com/gradeit/screen/Tools.kt#L37): The next tap in the picture picks a colour. */ fun pick(hint: String, live: Boolean = false, f: (FloatArray, Float, Float) -> Unit)
-- [`class Panels(private val d: Desk)`](../app/src/main/java/com/gradeit/screen/Tools.kt#L43): Builds the controls below the picture, one function per tool.
-  - [`build(t: Tool): View`](../app/src/main/java/com/gradeit/screen/Tools.kt#L48): The panel of a tool, built new each time.
-  - [`add(v: View, h: Int = -2, top: Float = 0f)`](../app/src/main/java/com/gradeit/screen/Tools.kt#L53): Puts a view below the others.
-  - [`button(t: String, on: Boolean = false, f: (View) -> Unit)`](../app/src/main/java/com/gradeit/screen/Tools.kt#L55): A button; [on] = highlighted.
-  - [`row(vararg v: View, even: Boolean = false, top: Float = 6f)`](../app/src/main/java/com/gradeit/screen/Tools.kt#L57): Several views side by side; can be scrolled when they don't fit.
-  - [`class Tile(val name: String, val on: Boolean, val grade: Grade)`](../app/src/main/java/com/gradeit/screen/Tools.kt#L59): One small picture of the row: name, chosen or not, and the grade it shows.
-  - [`tiles(l: List<Tile>, tap: (Int, View) -> Unit, hold: ((Int) -> Unit)? = null)`](../app/src/main/java/com/gradeit/screen/Tools.kt#L61): A row of small pictures: this clip with different grades.
-  - [`note(t: String)`](../app/src/main/java/com/gradeit/screen/Tools.kt#L66): Small explaining text.
-  - [`head(t: String)`](../app/src/main/java/com/gradeit/screen/Tools.kt#L68): Small heading.
-  - [`slide(p: P, label: String = p.label, scale: Float = 100f, tint: Int? = null, fmt: ((Float) -> String)? = null)`](../app/src/main/java/com/gradeit/screen/Tools.kt#L70): A slider for a control of the node, with a keyframe mark for videos.
-  - [`put(n: Node, p: P, v: Float)`](../app/src/main/java/com/gradeit/screen/Tools.kt#L74): Changes a value; on a control with keyframes this sets one at the current moment.
-  - [`near(m: java.util.TreeMap<Long, FloatArray>, t: Long)`](../app/src/main/java/com/gradeit/screen/Tools.kt#L76): The keyframe at this moment, if there is one, otherwise the moment itself.
-  - [`keyframe(n: Node, p: P)`](../app/src/main/java/com/gradeit/screen/Tools.kt#L78): Sets or removes a keyframe.
-  - [`type(label: String, p: P, scale: Float)`](../app/src/main/java/com/gradeit/screen/Tools.kt#L80): Typing a value by hand.
-  - [`wheel(name: String, r: P, g: P, b: P, y: P, k: Float): Wheel`](../app/src/main/java/com/gradeit/screen/Tools.kt#L84): A wheel for four controls: red, green, blue and all together. [k] = how far the rim is.
-  - [`wheelRow(vararg w: Wheel)`](../app/src/main/java/com/gradeit/screen/Tools.kt#L91): Wheels side by side.
-  - [`bars(name: String, r: P, g: P, b: P, y: P)`](../app/src/main/java/com/gradeit/screen/Tools.kt#L93): The same four controls as sliders.
-  - [`wheels()`](../app/src/main/java/com/gradeit/screen/Tools.kt#L96): Panel of the primaries.
-  - [`reset(name: String, from: P, to: P)`](../app/src/main/java/com/gradeit/screen/Tools.kt#L102): Puts a group of controls back.
-  - [`log()`](../app/src/main/java/com/gradeit/screen/Tools.kt#L105): Panel of the log wheels.
-  - [`hdr()`](../app/src/main/java/com/gradeit/screen/Tools.kt#L108): Panel of the HDR wheels.
-  - [`curves()`](../app/src/main/java/com/gradeit/screen/Tools.kt#L115): Panel of the curves.
-  - [`warper()`](../app/src/main/java/com/gradeit/screen/Tools.kt#L121): Panel of the colour warper.
-  - [`mixer()`](../app/src/main/java/com/gradeit/screen/Tools.kt#L124): Panel of the channel mixer.
-  - [`showKey()`](../app/src/main/java/com/gradeit/screen/Tools.kt#L130): Button that shows what is selected.
-  - [`qualifier()`](../app/src/main/java/com/gradeit/screen/Tools.kt#L132): Panel of the selection by colour.
-  - [`learn(n: Node, c: FloatArray, how: Int = 0)`](../app/src/main/java/com/gradeit/screen/Tools.kt#L138): Sets the selection around a colour ([how] 0), widens it (1) or keeps the colour out (−1).
-  - [`windows()`](../app/src/main/java/com/gradeit/screen/Tools.kt#L147): Panel of the masks.
-  - [`tracking()`](../app/src/main/java/com/gradeit/screen/Tools.kt#L158): Panel for letting a mask follow something.
-  - [`blur()`](../app/src/main/java/com/gradeit/screen/Tools.kt#L169): Panel for blur, sharpening and noise.
-  - [`effects()`](../app/src/main/java/com/gradeit/screen/Tools.kt#L171): Panel of the effects.
-  - [`lut()`](../app/src/main/java/com/gradeit/screen/Tools.kt#L173): Panel of the LUTs.
-  - [`nodes()`](../app/src/main/java/com/gradeit/screen/Tools.kt#L177): Panel of the node tree, and of what belongs to the open node as a whole.
-  - [`full(): Boolean`](../app/src/main/java/com/gradeit/screen/Tools.kt#L192): False, with a message, when no more nodes fit.
-  - [`mixMenu(v: View, n: Node)`](../app/src/main/java/com/gradeit/screen/Tools.kt#L194): How several pictures going into one node are put together.
-  - [`input()`](../app/src/main/java/com/gradeit/screen/Tools.kt#L198): Panel for what a clip was recorded as.
-  - [`samsung()`](../app/src/main/java/com/gradeit/screen/Tools.kt#L205): Explains where Samsung's LUT comes from.
-  - [`crop()`](../app/src/main/java/com/gradeit/screen/Tools.kt#L208): Panel for cropping and turning.
-  - [`stills()`](../app/src/main/java/com/gradeit/screen/Tools.kt#L214): Panel of versions and saved looks.
-    - [`with(g: Grade, q: Node): Grade`](../app/src/main/java/com/gradeit/screen/Tools.kt#L220): The grade with look [q].
+- [`class Group(val label: String, val whole: Boolean, val tools: List<Tool>)`](../app/src/main/java/com/gradeit/screen/Tools.kt#L31): The groups at the bottom of the screen, each with its tools. The first ones work on the open node, the others ([whole]) on the whole clip.
+- [`interface Desk`](../app/src/main/java/com/gradeit/screen/Tools.kt#L38): What the panels need from the editor.
+  - [`sample(node: Int, f: (Sample) -> Unit); fun setView(v: Int); val viewKind: Int; fun nowMs(): Long; fun addLut(); fun track(back: Boolean); fun addNode(j: Join); fun a …`](../app/src/main/java/com/gradeit/screen/Tools.kt#L44): The next tap in the picture picks a colour. */ fun pick(hint: String, live: Boolean = false, f: (FloatArray, Float, Float) -> Unit)
+- [`class Panels(private val d: Desk)`](../app/src/main/java/com/gradeit/screen/Tools.kt#L50): Builds the controls below the picture, one function per tool.
+  - [`build(t: Tool): View`](../app/src/main/java/com/gradeit/screen/Tools.kt#L55): The panel of a tool, built new each time.
+  - [`add(v: View, h: Int = -2, top: Float = 0f)`](../app/src/main/java/com/gradeit/screen/Tools.kt#L60): Puts a view below the others.
+  - [`button(t: String, on: Boolean = false, f: (View) -> Unit)`](../app/src/main/java/com/gradeit/screen/Tools.kt#L62): A button; [on] = highlighted.
+  - [`row(vararg v: View, even: Boolean = false, top: Float = 6f)`](../app/src/main/java/com/gradeit/screen/Tools.kt#L64): Several views side by side; can be scrolled when they don't fit.
+  - [`class Tile(val name: String, val on: Boolean, val grade: Grade)`](../app/src/main/java/com/gradeit/screen/Tools.kt#L66): One small picture of the row: name, chosen or not, and the grade it shows.
+  - [`tiles(l: List<Tile>, tap: (Int, View) -> Unit, hold: ((Int) -> Unit)? = null)`](../app/src/main/java/com/gradeit/screen/Tools.kt#L68): A row of small pictures: this clip with different grades.
+  - [`note(t: String)`](../app/src/main/java/com/gradeit/screen/Tools.kt#L73): Small explaining text.
+  - [`head(t: String)`](../app/src/main/java/com/gradeit/screen/Tools.kt#L75): Small heading.
+  - [`slide(p: P, label: String = p.label, scale: Float = 100f, tint: Int? = null, fmt: ((Float) -> String)? = null)`](../app/src/main/java/com/gradeit/screen/Tools.kt#L77): A slider for a control of the node, with a keyframe mark for videos.
+  - [`put(n: Node, p: P, v: Float)`](../app/src/main/java/com/gradeit/screen/Tools.kt#L81): Changes a value; on a control with keyframes this sets one at the current moment.
+  - [`near(m: java.util.TreeMap<Long, FloatArray>, t: Long)`](../app/src/main/java/com/gradeit/screen/Tools.kt#L83): The keyframe at this moment, if there is one, otherwise the moment itself.
+  - [`keyframe(n: Node, p: P)`](../app/src/main/java/com/gradeit/screen/Tools.kt#L85): Sets or removes a keyframe.
+  - [`type(label: String, p: P, scale: Float)`](../app/src/main/java/com/gradeit/screen/Tools.kt#L87): Typing a value by hand.
+  - [`wheel(name: String, r: P, g: P, b: P, y: P, k: Float): Wheel`](../app/src/main/java/com/gradeit/screen/Tools.kt#L91): A wheel for four controls: red, green, blue and all together. [k] = how far the rim is.
+  - [`wheelRow(vararg w: Wheel)`](../app/src/main/java/com/gradeit/screen/Tools.kt#L98): Wheels side by side.
+  - [`bars(name: String, r: P, g: P, b: P, y: P)`](../app/src/main/java/com/gradeit/screen/Tools.kt#L100): The same four controls as sliders.
+  - [`wheels()`](../app/src/main/java/com/gradeit/screen/Tools.kt#L103): Panel of the primaries.
+  - [`reset(name: String, from: P, to: P)`](../app/src/main/java/com/gradeit/screen/Tools.kt#L109): Puts a group of controls back.
+  - [`log()`](../app/src/main/java/com/gradeit/screen/Tools.kt#L112): Panel of the log wheels.
+  - [`hdr()`](../app/src/main/java/com/gradeit/screen/Tools.kt#L115): Panel of the HDR wheels.
+  - [`curves()`](../app/src/main/java/com/gradeit/screen/Tools.kt#L122): Panel of the curves.
+  - [`warper()`](../app/src/main/java/com/gradeit/screen/Tools.kt#L128): Panel of the colour warper.
+  - [`mixer()`](../app/src/main/java/com/gradeit/screen/Tools.kt#L131): Panel of the channel mixer.
+  - [`showKey()`](../app/src/main/java/com/gradeit/screen/Tools.kt#L137): Button that shows what is selected.
+  - [`qualifier()`](../app/src/main/java/com/gradeit/screen/Tools.kt#L139): Panel of the selection by colour.
+  - [`learn(n: Node, c: FloatArray, how: Int = 0)`](../app/src/main/java/com/gradeit/screen/Tools.kt#L145): Sets the selection around a colour ([how] 0), widens it (1) or keeps the colour out (−1).
+  - [`windows()`](../app/src/main/java/com/gradeit/screen/Tools.kt#L154): Panel of the masks.
+  - [`tracking()`](../app/src/main/java/com/gradeit/screen/Tools.kt#L165): Panel for letting a mask follow something.
+  - [`blur()`](../app/src/main/java/com/gradeit/screen/Tools.kt#L176): Panel for blur, sharpening and noise.
+  - [`effects()`](../app/src/main/java/com/gradeit/screen/Tools.kt#L178): Panel of the effects.
+  - [`lut()`](../app/src/main/java/com/gradeit/screen/Tools.kt#L180): Panel of the LUTs.
+  - [`shoot(v: TreeView, g: Grade)`](../app/src/main/java/com/gradeit/screen/Tools.kt#L184): Makes the small pictures in the tree: what each node gives out.
+  - [`nodes()`](../app/src/main/java/com/gradeit/screen/Tools.kt#L187): Panel of the node tree, and of what belongs to the open node as a whole.
+    - [`fill()`](../app/src/main/java/com/gradeit/screen/Tools.kt#L194): What can be done with the picked nodes, below the tree.
+  - [`full(): Boolean`](../app/src/main/java/com/gradeit/screen/Tools.kt#L219): False, with a message, when no more nodes fit.
+  - [`partMenu(v: View, n: Node)`](../app/src/main/java/com/gradeit/screen/Tools.kt#L221): Menu of a mixer or matte.
+  - [`input()`](../app/src/main/java/com/gradeit/screen/Tools.kt#L231): Panel for what a clip was recorded as.
+  - [`samsung()`](../app/src/main/java/com/gradeit/screen/Tools.kt#L238): Explains where Samsung's LUT comes from.
+  - [`web(u: String)`](../app/src/main/java/com/gradeit/screen/Tools.kt#L241): Opens a page in the browser. The app itself has no internet access.
+  - [`crop()`](../app/src/main/java/com/gradeit/screen/Tools.kt#L244): Panel for cropping and turning.
+  - [`stills()`](../app/src/main/java/com/gradeit/screen/Tools.kt#L250): Panel of versions and saved looks.
+    - [`with(g: Grade, q: Node): Grade`](../app/src/main/java/com/gradeit/screen/Tools.kt#L256): The grade with look [q].
 
 ## ExportSheet.kt
 
@@ -118,18 +129,19 @@ this file, improve the comment in the code instead. For the ideas behind it, rea
 ## LibraryActivity.kt
 
 - [`class LibraryActivity : Activity()`](../app/src/main/java/com/gradeit/pages/LibraryActivity.kt#L16): First screen: all clips. Tap opens one, holding selects several, for exporting or for giving all of them the same grade.
-  - [`chosen()`](../app/src/main/java/com/gradeit/pages/LibraryActivity.kt#L38): The selected clips.
-  - [`toggle(c: Clip)`](../app/src/main/java/com/gradeit/pages/LibraryActivity.kt#L40): Selects a clip or takes it out.
-  - [`open(c: Clip)`](../app/src/main/java/com/gradeit/pages/LibraryActivity.kt#L42): Opens the editor, or says that the file is gone.
-  - [`canRead(c: Clip)`](../app/src/main/java/com/gradeit/pages/LibraryActivity.kt#L44): Whether the file is still there and may be read.
-  - [`refresh()`](../app/src/main/java/com/gradeit/pages/LibraryActivity.kt#L46): Shows the present list and selection.
-  - [`queue()`](../app/src/main/java/com/gradeit/pages/LibraryActivity.kt#L48): Shows running and failed exports above the list.
-  - [`add()`](../app/src/main/java/com/gradeit/pages/LibraryActivity.kt#L51): Opens the phone's file picker.
-  - [`receive(i: Intent?)`](../app/src/main/java/com/gradeit/pages/LibraryActivity.kt#L54): Files sent from other apps ("Share", "Open with").
-  - [`take(l: List<Uri>, keep: Boolean)`](../app/src/main/java/com/gradeit/pages/LibraryActivity.kt#L56): Adds files. [keep] = Android can remember the permission to read them.
-  - [`paste()`](../app/src/main/java/com/gradeit/pages/LibraryActivity.kt#L63): Gives the copied grade to the selected clips.
-  - [`proxies()`](../app/src/main/java/com/gradeit/pages/LibraryActivity.kt#L65): Makes proxies for the selected videos.
-  - [`remove()`](../app/src/main/java/com/gradeit/pages/LibraryActivity.kt#L67): Takes the selected clips out of the list; the files stay.
+  - [`onResume()`](../app/src/main/java/com/gradeit/pages/LibraryActivity.kt#L35): Back in front, e.g. from the settings: a new style shows at once.
+  - [`chosen()`](../app/src/main/java/com/gradeit/pages/LibraryActivity.kt#L40): The selected clips.
+  - [`toggle(c: Clip)`](../app/src/main/java/com/gradeit/pages/LibraryActivity.kt#L42): Selects a clip or takes it out.
+  - [`open(c: Clip)`](../app/src/main/java/com/gradeit/pages/LibraryActivity.kt#L44): Opens the editor, or says that the file is gone.
+  - [`canRead(c: Clip)`](../app/src/main/java/com/gradeit/pages/LibraryActivity.kt#L46): Whether the file is still there and may be read.
+  - [`refresh()`](../app/src/main/java/com/gradeit/pages/LibraryActivity.kt#L48): Shows the present list and selection.
+  - [`queue()`](../app/src/main/java/com/gradeit/pages/LibraryActivity.kt#L50): Shows running and failed exports above the list.
+  - [`add()`](../app/src/main/java/com/gradeit/pages/LibraryActivity.kt#L53): Opens the phone's file picker.
+  - [`receive(i: Intent?)`](../app/src/main/java/com/gradeit/pages/LibraryActivity.kt#L56): Files sent from other apps ("Share", "Open with").
+  - [`take(l: List<Uri>, keep: Boolean)`](../app/src/main/java/com/gradeit/pages/LibraryActivity.kt#L58): Adds files. [keep] = Android can remember the permission to read them.
+  - [`paste()`](../app/src/main/java/com/gradeit/pages/LibraryActivity.kt#L65): Gives the copied grade to the selected clips.
+  - [`proxies()`](../app/src/main/java/com/gradeit/pages/LibraryActivity.kt#L67): Makes proxies for the selected videos.
+  - [`remove()`](../app/src/main/java/com/gradeit/pages/LibraryActivity.kt#L69): Takes the selected clips out of the list; the files stay.
 
 ## SettingsActivity.kt
 
@@ -190,28 +202,28 @@ this file, improve the comment in the code instead. For the ideas behind it, rea
 - [`class Mi(val text: String, val selected: Boolean = false, val sub: List<Mi>? = null,`](../app/src/main/java/com/gradeit/ui/Kit.kt#L46): One row of a themed menu. sub = a small side menu that opens next to this row.
 - [`colorDotText(name: String, color: Int, dotSize: Float = 1.25f): CharSequence`](../app/src/main/java/com/gradeit/ui/Kit.kt#L50): "● Name" with the dot and the text in [color] (theme colour picker).
 - [`object Theme`](../app/src/main/java/com/gradeit/ui/Kit.kt#L57): App accent colour (settings → Theme colour). Read once per screen; screens recreate when it changes.
-  - [`load(ctx: Context)`](../app/src/main/java/com/gradeit/ui/Kit.kt#L68): Corner style factor: 1 rounded, 0.4 slightly rounded, 0 straight.
-  - [`r(px: Float)`](../app/src/main/java/com/gradeit/ui/Kit.kt#L78): A corner radius after the corner style.
-  - [`mix(a: Int, b: Int, t: Float): Int`](../app/src/main/java/com/gradeit/ui/Kit.kt#L80): Colour between two colours.
-  - [`alpha(c: Int, a: Int)`](../app/src/main/java/com/gradeit/ui/Kit.kt#L91): Same colour with alpha.
-  - [`a(alpha: Int)`](../app/src/main/java/com/gradeit/ui/Kit.kt#L93): Accent with a given alpha (0–255).
-- [`menuCardBase(ctx: Context): android.graphics.drawable.GradientDrawable`](../app/src/main/java/com/gradeit/ui/Kit.kt#L98): Background of menus: colour, border, corners.
-- [`menuCard(ctx: Context, bar: Boolean = false): android.graphics.drawable.Drawable`](../app/src/main/java/com/gradeit/ui/Kit.kt#L103): Menu card background; with bar = a bold theme-coloured line down the left side.
-- [`themedMenu(anchor: View, items: List<Mi>, title: String? = null, keepClear: View? = null): android.widget.PopupWindow`](../app/src/main/java/com/gradeit/ui/Kit.kt#L121): Menu in the app's own style: dark rounded card, white rows, the selected row in the accent colour, no bullets. A row with a sub-menu opens it beside the row (straight away if that row is already selected). Both cards live in one full-screen transparent window; tapping outside closes everything.
-  - [`openSub(row: View, sub: List<Mi>)`](../app/src/main/java/com/gradeit/ui/Kit.kt#L152): Opens a submenu to the right of its row.
-  - [`place()`](../app/src/main/java/com/gradeit/ui/Kit.kt#L192): Next to the button in any orientation: the turned menu's on-screen rectangle (width and height swap at 90°/270°) goes below the button, or above it when there's no room, kept inside the screen.
-- [`splitFirst(items: List<Mi>)`](../app/src/main/java/com/gradeit/ui/Kit.kt#L239): Puts a dividing line after a neutral first choice (Off, None, Auto, Standard …).
-- [`divider(ctx: Context)`](../app/src/main/java/com/gradeit/ui/Kit.kt#L242): Thin line between menu entries.
-- [`dividerLp(ctx: Context)`](../app/src/main/java/com/gradeit/ui/Kit.kt#L244): Size and margins of that line.
-- [`menuRow(ctx: Context, m: Mi)`](../app/src/main/java/com/gradeit/ui/Kit.kt#L248): One line of a menu, with icon, text and mark.
-- [`dropdown(anchor: View, items: List<String>, checked: Int = -1, title: String? = null, keepClear: View? = null, onPick: (Int) -> Unit)`](../app/src/main/java/com/gradeit/ui/Kit.kt#L273): Simple list in the themed style. checked = the selected row (-1 = none).
-- [`android.app.Activity.pill(text: String, long: Boolean = false)`](../app/src/main/java/com/gradeit/ui/Kit.kt#L278): Short message in the app's style: a dark pill with a thin accent edge, near the top. Replaces Android toasts.
-- [`themedEdit(ctx: Context, value: String = "", hint: String? = null): android.widget.EditText`](../app/src/main/java/com/gradeit/ui/Kit.kt#L298): Text field styled for the dark dialogs.
-- [`themedDialog(ctx: Context, title: String, message: String? = null, content: View? = null, ok: String = "OK",`](../app/src/main/java/com/gradeit/ui/Kit.kt#L305): Dialog in the app's style: dark rounded card, white title, accent (or red) action and a plain Cancel.
-  - [`b(t: String, color: Int, bold: Boolean, f: () -> Unit)`](../app/src/main/java/com/gradeit/ui/Kit.kt#L318): A dialog button.
-- [`android.app.Activity.screenHeader(title: String, sub: String? = null): View`](../app/src/main/java/com/gradeit/ui/Kit.kt#L334): Screen header used by every secondary screen: back arrow and title (same as Settings).
-- [`helpDialog(ctx: Context, title: String, text: String)`](../app/src/main/java/com/gradeit/ui/Kit.kt#L346): Explanation window: closes with Okay or a tap anywhere outside it.
-- [`class HelpMark(ctx: Context) : Drawable()`](../app/src/main/java/com/gradeit/ui/Kit.kt#L355): Small round question mark.
+  - [`load(ctx: Context)`](../app/src/main/java/com/gradeit/ui/Kit.kt#L71): Reads colour and corners from the settings.
+  - [`r(px: Float)`](../app/src/main/java/com/gradeit/ui/Kit.kt#L81): A corner radius after the corner style.
+  - [`mix(a: Int, b: Int, t: Float): Int`](../app/src/main/java/com/gradeit/ui/Kit.kt#L83): Colour between two colours.
+  - [`alpha(c: Int, a: Int)`](../app/src/main/java/com/gradeit/ui/Kit.kt#L94): Same colour with alpha.
+  - [`a(alpha: Int)`](../app/src/main/java/com/gradeit/ui/Kit.kt#L96): Accent with a given alpha (0–255).
+- [`menuCardBase(ctx: Context): android.graphics.drawable.GradientDrawable`](../app/src/main/java/com/gradeit/ui/Kit.kt#L101): Background of menus: colour, border, corners.
+- [`menuCard(ctx: Context, bar: Boolean = false): android.graphics.drawable.Drawable`](../app/src/main/java/com/gradeit/ui/Kit.kt#L106): Menu card background; with bar = a bold theme-coloured line down the left side.
+- [`themedMenu(anchor: View, items: List<Mi>, title: String? = null, keepClear: View? = null): android.widget.PopupWindow`](../app/src/main/java/com/gradeit/ui/Kit.kt#L124): Menu in the app's own style: dark rounded card, white rows, the selected row in the accent colour, no bullets. A row with a sub-menu opens it beside the row (straight away if that row is already selected). Both cards live in one full-screen transparent window; tapping outside closes everything.
+  - [`openSub(row: View, sub: List<Mi>)`](../app/src/main/java/com/gradeit/ui/Kit.kt#L155): Opens a submenu to the right of its row.
+  - [`place()`](../app/src/main/java/com/gradeit/ui/Kit.kt#L195): Next to the button in any orientation: the turned menu's on-screen rectangle (width and height swap at 90°/270°) goes below the button, or above it when there's no room, kept inside the screen.
+- [`splitFirst(items: List<Mi>)`](../app/src/main/java/com/gradeit/ui/Kit.kt#L242): Puts a dividing line after a neutral first choice (Off, None, Auto, Standard …).
+- [`divider(ctx: Context)`](../app/src/main/java/com/gradeit/ui/Kit.kt#L245): Thin line between menu entries.
+- [`dividerLp(ctx: Context)`](../app/src/main/java/com/gradeit/ui/Kit.kt#L247): Size and margins of that line.
+- [`menuRow(ctx: Context, m: Mi)`](../app/src/main/java/com/gradeit/ui/Kit.kt#L251): One line of a menu, with icon, text and mark.
+- [`dropdown(anchor: View, items: List<String>, checked: Int = -1, title: String? = null, keepClear: View? = null, onPick: (Int) -> Unit)`](../app/src/main/java/com/gradeit/ui/Kit.kt#L276): Simple list in the themed style. checked = the selected row (-1 = none).
+- [`android.app.Activity.pill(text: String, long: Boolean = false)`](../app/src/main/java/com/gradeit/ui/Kit.kt#L281): Short message in the app's style: a dark pill with a thin accent edge, near the top. Replaces Android toasts.
+- [`themedEdit(ctx: Context, value: String = "", hint: String? = null): android.widget.EditText`](../app/src/main/java/com/gradeit/ui/Kit.kt#L301): Text field styled for the dark dialogs.
+- [`themedDialog(ctx: Context, title: String, message: String? = null, content: View? = null, ok: String = "OK",`](../app/src/main/java/com/gradeit/ui/Kit.kt#L308): Dialog in the app's style: dark rounded card, white title, accent (or red) action and a plain Cancel.
+  - [`b(t: String, color: Int, bold: Boolean, f: () -> Unit)`](../app/src/main/java/com/gradeit/ui/Kit.kt#L321): A dialog button.
+- [`android.app.Activity.screenHeader(title: String, sub: String? = null): View`](../app/src/main/java/com/gradeit/ui/Kit.kt#L337): Screen header used by every secondary screen: back arrow and title (same as Settings).
+- [`helpDialog(ctx: Context, title: String, text: String)`](../app/src/main/java/com/gradeit/ui/Kit.kt#L349): Explanation window: closes with Okay or a tap anywhere outside it.
+- [`class HelpMark(ctx: Context) : Drawable()`](../app/src/main/java/com/gradeit/ui/Kit.kt#L358): Small round question mark.
 
 ## Controls.kt
 
@@ -233,27 +245,55 @@ this file, improve the comment in the code instead. For the ideas behind it, rea
 
 ## TreeView.kt
 
-- [`class TreeView(ctx: Context) : View(ctx)`](../app/src/main/java/com/gradeit/ui/TreeView.kt#L18): The node tree: the clip on the left, the output on the right, and every connection between them. Drag from a dot to another node to connect them, tap a line or a mixing sign for its menu. The nodes arrange themselves, so there is nothing to tidy up.
-  - [`show(grade: Grade, selected: Int)`](../app/src/main/java/com/gradeit/ui/TreeView.kt#L28): Shows a grade; [selected] = number of the open node.
-  - [`arrange()`](../app/src/main/java/com/gradeit/ui/TreeView.kt#L31): Gives every node its place: how far right depends on how many nodes come before it, how far down on where its pictures come from.
-  - [`fit()`](../app/src/main/java/com/gradeit/ui/TreeView.kt#L41): Shows the whole tree, but never too small to read.
-  - [`wire(c: Canvas, x: Float, y: Float, x2: Float, y2: Float)`](../app/src/main/java/com/gradeit/ui/TreeView.kt#L45): Draws a line that leaves to the right and arrives from the left.
-  - [`inlet(n: Node, i: Int, of: Int): PointF`](../app/src/main/java/com/gradeit/ui/TreeView.kt#L47): Where the line from node [a] ends at node [n]: several lines arrive at different heights.
-  - [`lines(n: Node)`](../app/src/main/java/com/gradeit/ui/TreeView.kt#L49): The connections of a node that can be drawn.
-  - [`badge(r: RectF)`](../app/src/main/java/com/gradeit/ui/TreeView.kt#L69): Place of the sign that says how several pictures are put together.
-  - [`target(): Int?`](../app/src/main/java/com/gradeit/ui/TreeView.kt#L76): The node under the finger while a line is drawn.
-  - [`fits(q: Int): Boolean`](../app/src/main/java/com/gradeit/ui/TreeView.kt#L78): Whether the line may end there.
-  - [`near(x: Float, y: Float): Pair<Int, Int>?`](../app/src/main/java/com/gradeit/ui/TreeView.kt#L80): The connection under the finger.
-- [`class TreeIcon(ctx: Context) : android.graphics.drawable.Drawable()`](../app/src/main/java/com/gradeit/ui/TreeView.kt#L106): A small tree of three nodes, for the button that opens it.
-- [`class RoundHelp(ctx: Context) : android.graphics.drawable.Drawable()`](../app/src/main/java/com/gradeit/ui/TreeView.kt#L118): A question mark in a circle: tap for an explanation.
+- [`class TreeView(ctx: Context) : View(ctx)`](../app/src/main/java/com/gradeit/ui/TreeView.kt#L19): The node tree, laid out like the node editor of DaVinci Resolve: clip on the left, output on the right, a small picture in every node. Green = pictures, blue = selections ("keys"); a triangle takes something in, a square gives it out. Everything is done by dragging: from a square or triangle for a new line, a line itself to lead it elsewhere or, dropped on an empty place, to cut it, and a node to move it or to drop it into a line.
+  - [`interface Host`](../app/src/main/java/com/gradeit/ui/TreeView.kt#L21): What the tree asks its owner to do.
+    - [`message(s: String)`](../app/src/main/java/com/gradeit/ui/TreeView.kt#L26): A line was dropped onto another line: a mixer can go there. */ /** [first] = to be done before, if it is done. */ fun merge(from: Int, to: Int, other: Int, first: () -> Unit)
+  - [`class Hand(val label: String, val hint: String)`](../app/src/main/java/com/gradeit/ui/TreeView.kt#L31): What a finger does: everything, only move nodes, or draw a frame that picks nodes.
+  - [`show(grade: Grade, selected: Int)`](../app/src/main/java/com/gradeit/ui/TreeView.kt#L46): Shows a grade; [selected] = number of the open node.
+  - [`size(n: Node): Pair<Float, Float>`](../app/src/main/java/com/gradeit/ui/TreeView.kt#L49): Size of a node: mixers grow with their connections.
+  - [`arrange()`](../app/src/main/java/com/gradeit/ui/TreeView.kt#L51): Gives every node without a place of its own one: how far right depends on how many nodes come before it, how far down on where its pictures come from.
+  - [`pin()`](../app/src/main/java/com/gradeit/ui/TreeView.kt#L69): Remembers where every node is now, so that moving one doesn't rearrange the others.
+  - [`fit()`](../app/src/main/java/com/gradeit/ui/TreeView.kt#L71): Shows the whole tree, but never too small to read.
+  - [`whole()`](../app/src/main/java/com/gradeit/ui/TreeView.kt#L73): Shows everything again.
+  - [`class Port(val id: Int, val into: Boolean, val key: Boolean, val slot: Int, val x: Float, val y: Float)`](../app/src/main/java/com/gradeit/ui/TreeView.kt#L79): One triangle or square: of which node, taking in or giving out, picture or key, and which place in a mixer.
+  - [`ports(): List<Port>`](../app/src/main/java/com/gradeit/ui/TreeView.kt#L81): All of them. A mixer always has a free one more than it uses.
+  - [`class Line(val from: Int, val to: Int, val key: Boolean, val a: Port, val b: Port)`](../app/src/main/java/com/gradeit/ui/TreeView.kt#L87): One line.
+  - [`lines(ps: List<Port> = ports()): List<Line>`](../app/src/main/java/com/gradeit/ui/TreeView.kt#L89): All lines.
+  - [`mark(c: Canvas, q: Port, big: Boolean, used: Boolean)`](../app/src/main/java/com/gradeit/ui/TreeView.kt#L97): A triangle or square.
+  - [`fitted(s: String, w: Float): String`](../app/src/main/java/com/gradeit/ui/TreeView.kt#L100): A name, shortened to fit.
+  - [`node(c: Canvas, id: Int, r: RectF, live: Boolean)`](../app/src/main/java/com/gradeit/ui/TreeView.kt#L119): Draws one node.
+  - [`icon(c: Canvas, n: Node, r: RectF)`](../app/src/main/java/com/gradeit/ui/TreeView.kt#L135): Sign of a mixer: two lines side by side (parallel), sheets (layers), two rings (keys).
+  - [`class Held(val fixed: Port, val old: Line?)`](../app/src/main/java/com/gradeit/ui/TreeView.kt#L141): A line in the hand: its fixed end, and the connection it was before (null = a new one).
+  - [`ok(h: Held, q: Port): Boolean`](../app/src/main/java/com/gradeit/ui/TreeView.kt#L147): Whether the line in the hand may end at [q].
+  - [`near(x: Float, y: Float, reach: Float): Line?`](../app/src/main/java/com/gradeit/ui/TreeView.kt#L151): The nearest line to a point.
+  - [`rest()`](../app/src/main/java/com/gradeit/ui/TreeView.kt#L180): Nothing is held any more.
+  - [`edge(x: Float, y: Float)`](../app/src/main/java/com/gradeit/ui/TreeView.kt#L182): While something is carried to the border, the tree slides along.
+  - [`fits(n: Node, l: Line): Boolean`](../app/src/main/java/com/gradeit/ui/TreeView.kt#L184): Whether a node can go into a line without a circle, once it is taken out of its old place.
+  - [`drop()`](../app/src/main/java/com/gradeit/ui/TreeView.kt#L186): The line was let go: connect it, lead it elsewhere, or cut it.
+  - [`cut(l: Line)`](../app/src/main/java/com/gradeit/ui/TreeView.kt#L192): Takes a line away.
+- [`class GroupIcon(ctx: Context, private val g: Group, col: Int) : android.graphics.drawable.Drawable()`](../app/src/main/java/com/gradeit/ui/TreeView.kt#L197): Line pictures for the groups of tools: a colour wheel, a mask, sparks, a small tree, two pictures, a crop frame.
+- [`class RoundHelp(ctx: Context) : android.graphics.drawable.Drawable()`](../app/src/main/java/com/gradeit/ui/TreeView.kt#L218): A question mark in a circle: tap for an explanation.
+
+## TimeLine.kt
+
+- [`class TimeLine(ctx: Context) : View(ctx)`](../app/src/main/java/com/gradeit/ui/TimeLine.kt#L27): Time line of a video. The white line stays in the middle and the film moves under it: drag or throw it, pinch for the scale, from the whole clip down to single frames, double tap for near and far. The yellow edges are the in and out point. All times inside are in milliseconds.
+  - [`at(m: Double)`](../app/src/main/java/com/gradeit/ui/TimeLine.kt#L42): Where a time is on the screen, and the other way round.
+  - [`time(x: Float)`](../app/src/main/java/com/gradeit/ui/TimeLine.kt#L44): The time at a place on the screen.
+  - [`source(u: Uri, w: Int, h: Int)`](../app/src/main/java/com/gradeit/ui/TimeLine.kt#L52): Sets the video the small pictures come from, and its shape.
+  - [`fetch()`](../app/src/main/java/com/gradeit/ui/TimeLine.kt#L54): Fetches missing pictures on a thread of its own, those needed now first.
+  - [`go(m: Double)`](../app/src/main/java/com/gradeit/ui/TimeLine.kt#L78): Moves to a time and tells the picture, with a click per frame when frames are wide.
+  - [`rest()`](../app/src/main/java/com/gradeit/ui/TimeLine.kt#L80): At rest the line stands on a whole frame, when frames can be told apart.
+  - [`glide(m: Double)`](../app/src/main/java/com/gradeit/ui/TimeLine.kt#L91): Moves smoothly to a time.
+  - [`trim(x: Float)`](../app/src/main/java/com/gradeit/ui/TimeLine.kt#L105): Moves the in or out point under the finger. The film stands still meanwhile; the picture shows the new edge.
 
 ## ScopeView.kt
 
 - [`class ScopeView(ctx: Context) : View(ctx)`](../app/src/main/java/com/gradeit/ui/ScopeView.kt#L12): One to four scopes side by side. Tap a scope to choose another kind; the numbers are computed on a thread of their own, always from the newest picture.
-  - [`box(i: Int): RectF`](../app/src/main/java/com/gradeit/ui/ScopeView.kt#L24): Area of scope number [i].
-  - [`feed(px: IntArray, w: Int, h: Int)`](../app/src/main/java/com/gradeit/ui/ScopeView.kt#L27): Takes a new small copy of the picture.
-  - [`again()`](../app/src/main/java/com/gradeit/ui/ScopeView.kt#L29): Counts again on the background thread; skips pictures while it is still busy.
-  - [`scale(c: Canvas, k: Scope, b: RectF)`](../app/src/main/java/com/gradeit/ui/ScopeView.kt#L40): Lines and marks.
+  - [`box(i: Int): RectF`](../app/src/main/java/com/gradeit/ui/ScopeView.kt#L30): Area of scope number [i].
+  - [`feed(px: IntArray, w: Int, h: Int)`](../app/src/main/java/com/gradeit/ui/ScopeView.kt#L33): Takes a new small copy of the picture.
+  - [`again()`](../app/src/main/java/com/gradeit/ui/ScopeView.kt#L35): Counts again on the background thread; skips pictures while it is still busy.
+  - [`corner(c: Canvas, b: RectF, dark: Boolean)`](../app/src/main/java/com/gradeit/ui/ScopeView.kt#L47): Triangle for clipping in a corner of the histogram: filled when something is clipped, framed while the picture shows where.
+  - [`scale(c: Canvas, k: Scope, b: RectF)`](../app/src/main/java/com/gradeit/ui/ScopeView.kt#L51): Lines and marks.
 
 ## Overlay.kt
 
@@ -269,8 +309,6 @@ this file, improve the comment in the code instead. For the ideas behind it, rea
   - [`grab(x: Float, y: Float): Int`](../app/src/main/java/com/gradeit/ui/Overlay.kt#L77): What lies under the finger: 0 nothing, 1 the whole thing, 10 + n = handle n, 2.. = crop edges.
   - [`drag(x: Float, y: Float)`](../app/src/main/java/com/gradeit/ui/Overlay.kt#L82): Moving a handle, a window or the crop frame.
   - [`fit(k: Int = 2)`](../app/src/main/java/com/gradeit/ui/Overlay.kt#L95): Keeps the chosen shape of the crop.
-- [`class TimeBar(ctx: Context) : View(ctx)`](../app/src/main/java/com/gradeit/ui/Overlay.kt#L99): Time line of a video: position, the part to export, keyframes. Drag anywhere to move through the clip; drag the two edges to set in and out.
-  - [`x(u: Long)`](../app/src/main/java/com/gradeit/ui/Overlay.kt#L105): Place of a time on the line.
 
 # Grading engine (engine/)
 
@@ -279,9 +317,11 @@ this file, improve the comment in the code instead. For the ideas behind it, rea
 - [`class P(val label: String, val min: Float, val max: Float, val def: Float = 0f)`](../app/src/main/java/com/gradeit/engine/Params.kt#L8): Every number a node can have. The order is the order in the shader: the array uP[] holds them all, and [header] writes a name for each one into the shader (P_LIFT_R and so on), so a new control needs one line here and its use in node.glsl. [def] = no effect.
     - [`header()`](../app/src/main/java/com/gradeit/engine/Params.kt#L53): Names for the shader.
 - [`class Cv(val label: String, val flat: Boolean, val cyclic: Boolean = false)`](../app/src/main/java/com/gradeit/engine/Params.kt#L58): Curves a node can have. Each is a list of points; [flat] = no effect is a line at one half instead of a diagonal.
-- [`class Join(val label: String, val hint: String)`](../app/src/main/java/com/gradeit/engine/Params.kt#L66): How a new node is added, and how several pictures going into one node are put together (parallel or layer).
-- [`class Mix(val label: String)`](../app/src/main/java/com/gradeit/engine/Params.kt#L74): Blend modes of a layer node.
-- [`class Shape(val label: String)`](../app/src/main/java/com/gradeit/engine/Params.kt#L77): Shape of a power window.
+- [`class Kind(val label: String, val picture: Boolean, val many: Boolean)`](../app/src/main/java/com/gradeit/engine/Params.kt#L66): What a node is: an ordinary one, a mixer for pictures, a mixer for selections, or a matte (a selection from a picture file). [picture]: gives a picture; [many]: takes several connections.
+- [`class KeyMix(val label: String)`](../app/src/main/java/com/gradeit/engine/Params.kt#L69): How the keys going into a key mixer are put together.
+- [`class Join(val label: String, val hint: String)`](../app/src/main/java/com/gradeit/engine/Params.kt#L72): How a new node is added.
+- [`class Mix(val label: String)`](../app/src/main/java/com/gradeit/engine/Params.kt#L80): Blend modes of a layer node.
+- [`class Shape(val label: String)`](../app/src/main/java/com/gradeit/engine/Params.kt#L83): Shape of a power window.
 
 ## Grade.kt
 
@@ -290,53 +330,62 @@ this file, improve the comment in the code instead. For the ideas behind it, rea
   - [`at(ms: Long): Win`](../app/src/main/java/com/gradeit/engine/Grade.kt#L19): The window at a time of the clip, moved by its tracked path.
   - [`toJson()`](../app/src/main/java/com/gradeit/engine/Grade.kt#L22): As text for the file.
 - [`class Node(var name: String = "", var on: Boolean = true, var join: Join = Join.SERIAL, var mix: Mix = Mix.NORMAL, val v: FloatArray = defaults(), var lut: String = "",`](../app/src/main/java/com/gradeit/engine/Grade.kt#L31): One node: a set of corrections with its own selection.
-  - [`wired(o: Node): Node`](../app/src/main/java/com/gradeit/engine/Grade.kt#L40): Takes over the connections of [o], but not its number.
-  - [`has(vararg p: P)`](../app/src/main/java/com/gradeit/engine/Grade.kt#L44): Whether one of these controls does something.
-  - [`at(ms: Long): FloatArray`](../app/src/main/java/com/gradeit/engine/Grade.kt#L46): All values at a time of the clip.
-  - [`copy()`](../app/src/main/java/com/gradeit/engine/Grade.kt#L51): A copy the graphics thread can read while the person goes on changing this one.
-  - [`toJson(): JSONObject`](../app/src/main/java/com/gradeit/engine/Grade.kt#L53): As text for the file; only what differs from the start.
-    - [`from(o: JSONObject): Node`](../app/src/main/java/com/gradeit/engine/Grade.kt#L62): Unknown names (from a newer version) are left out instead of failing.
-- [`class Grade(val nodes: ArrayList<Node> = arrayListOf(Node()), val out: Node = Node("Output"))`](../app/src/main/java/com/gradeit/engine/Grade.kt#L75): A whole grade: the nodes in the order they are calculated, and [out], the end where their pictures come together.
-  - [`copy()`](../app/src/main/java/com/gradeit/engine/Grade.kt#L78): A copy that can be changed on its own.
-  - [`toJson()`](../app/src/main/java/com/gradeit/engine/Grade.kt#L81): As text for the file.
-- [`class Input(var source: Source = Source.SDR, /** true: made normal before the first node; false: graded as log and transformed at the end */ var first: Boolean = false, var …`](../app/src/main/java/com/gradeit/engine/Grade.kt#L88): How the clip comes in, before the first node.
-  - [`copy()`](../app/src/main/java/com/gradeit/engine/Grade.kt#L91): A camera maker's LUT used instead of the formula. */ var lut: String = "") {
-  - [`toJson()`](../app/src/main/java/com/gradeit/engine/Grade.kt#L93): As text for the file.
-- [`points(l: List<FloatArray>)`](../app/src/main/java/com/gradeit/engine/Grade.kt#L98): Points as lists of numbers.
-- [`points(a: JSONArray?): ArrayList<FloatArray>`](../app/src/main/java/com/gradeit/engine/Grade.kt#L100): Reads a list of points.
-- [`JSONObject.f(k: String, d: Float = 0f)`](../app/src/main/java/com/gradeit/engine/Grade.kt#L102): A number from JSON.
-- [`> pick(name: String, d: E): E`](../app/src/main/java/com/gradeit/engine/Grade.kt#L104): An enum value by name, or [d].
-- [`lerp(m: java.util.TreeMap<Long, FloatArray>, t: Long): FloatArray`](../app/src/main/java/com/gradeit/engine/Grade.kt#L107): Value between two keyframes; before the first and after the last one it stays.
-- [`class Spline(pts: List<FloatArray>, cyclic: Boolean = false)`](../app/src/main/java/com/gradeit/engine/Grade.kt#L114): Smooth line through points that never overshoots between them (monotone cubic, Fritsch and Carlson).
-  - [`at(t: Float): Float`](../app/src/main/java/com/gradeit/engine/Grade.kt#L125): Height of the curve at [t].
-- [`object Tables`](../app/src/main/java/com/gradeit/engine/Grade.kt#L133): Tables for the shader, made from what the person has drawn.
-  - [`curves(n: Node): FloatArray`](../app/src/main/java/com/gradeit/engine/Grade.kt#L136): Row 0: luma, red, green, blue. Row 1: hue against hue, saturation, luminance, and luminance against saturation. Row 2: saturation against saturation and luminance.
-  - [`curveBits(n: Node)`](../app/src/main/java/com/gradeit/engine/Grade.kt#L142): Which curves are in use, as bits.
-  - [`warp(n: Node): FloatArray`](../app/src/main/java/com/gradeit/engine/Grade.kt#L147): The warper's points spread over all colours: each point pulls its neighbourhood, fading out with distance on the colour disc. The middle (grey) stays. Red = hue shift + 0.5, green = saturation factor / 2, blue = brightness shift + 0.5; across: hue, down: saturation.
+  - [`wired(o: Node): Node`](../app/src/main/java/com/gradeit/engine/Grade.kt#L44): Takes over the connections of [o], but not its number.
+  - [`has(vararg p: P)`](../app/src/main/java/com/gradeit/engine/Grade.kt#L48): Whether one of these controls does something.
+  - [`at(ms: Long): FloatArray`](../app/src/main/java/com/gradeit/engine/Grade.kt#L50): All values at a time of the clip.
+  - [`copy()`](../app/src/main/java/com/gradeit/engine/Grade.kt#L55): A copy the graphics thread can read while the person goes on changing this one.
+  - [`toJson(): JSONObject`](../app/src/main/java/com/gradeit/engine/Grade.kt#L57): As text for the file; only what differs from the start.
+    - [`from(o: JSONObject): Node`](../app/src/main/java/com/gradeit/engine/Grade.kt#L66): Unknown names (from a newer version) are left out instead of failing.
+- [`class Grade(val nodes: ArrayList<Node> = arrayListOf(Node()), val out: Node = Node("Output"))`](../app/src/main/java/com/gradeit/engine/Grade.kt#L79): A whole grade: the nodes in the order they are calculated, and [out], the end where their pictures come together.
+  - [`copy()`](../app/src/main/java/com/gradeit/engine/Grade.kt#L82): A copy that can be changed on its own.
+  - [`toJson()`](../app/src/main/java/com/gradeit/engine/Grade.kt#L85): As text for the file.
+- [`class Input(var source: Source = Source.SDR, /** true: made normal before the first node; false: graded as log and transformed at the end */ var first: Boolean = false, var …`](../app/src/main/java/com/gradeit/engine/Grade.kt#L92): How the clip comes in, before the first node.
+  - [`copy()`](../app/src/main/java/com/gradeit/engine/Grade.kt#L95): A camera maker's LUT used instead of the formula. */ var lut: String = "") {
+  - [`toJson()`](../app/src/main/java/com/gradeit/engine/Grade.kt#L97): As text for the file.
+- [`points(l: List<FloatArray>)`](../app/src/main/java/com/gradeit/engine/Grade.kt#L102): Points as lists of numbers.
+- [`points(a: JSONArray?): ArrayList<FloatArray>`](../app/src/main/java/com/gradeit/engine/Grade.kt#L104): Reads a list of points.
+- [`JSONObject.f(k: String, d: Float = 0f)`](../app/src/main/java/com/gradeit/engine/Grade.kt#L106): A number from JSON.
+- [`> pick(name: String, d: E): E`](../app/src/main/java/com/gradeit/engine/Grade.kt#L108): An enum value by name, or [d].
+- [`lerp(m: java.util.TreeMap<Long, FloatArray>, t: Long): FloatArray`](../app/src/main/java/com/gradeit/engine/Grade.kt#L111): Value between two keyframes; before the first and after the last one it stays.
+- [`class Spline(pts: List<FloatArray>, cyclic: Boolean = false)`](../app/src/main/java/com/gradeit/engine/Grade.kt#L118): Smooth line through points that never overshoots between them (monotone cubic, Fritsch and Carlson).
+  - [`at(t: Float): Float`](../app/src/main/java/com/gradeit/engine/Grade.kt#L129): Height of the curve at [t].
+- [`object Tables`](../app/src/main/java/com/gradeit/engine/Grade.kt#L137): Tables for the shader, made from what the person has drawn.
+  - [`curves(n: Node): FloatArray`](../app/src/main/java/com/gradeit/engine/Grade.kt#L140): Row 0: luma, red, green, blue. Row 1: hue against hue, saturation, luminance, and luminance against saturation. Row 2: saturation against saturation and luminance.
+  - [`curveBits(n: Node)`](../app/src/main/java/com/gradeit/engine/Grade.kt#L146): Which curves are in use, as bits.
+  - [`warp(n: Node): FloatArray`](../app/src/main/java/com/gradeit/engine/Grade.kt#L151): The warper's points spread over all colours: each point pulls its neighbourhood, fading out with distance on the colour disc. The middle (grey) stays. Red = hue shift + 0.5, green = saturation factor / 2, blue = brightness shift + 0.5; across: hue, down: saturation.
 
 ## Graph.kt
 
-- [`Grade.find(id: Int): Node?`](../app/src/main/java/com/gradeit/engine/Graph.kt#L13): The node with this number, also the end.
-- [`Grade.free(): Int`](../app/src/main/java/com/gradeit/engine/Graph.kt#L15): An unused number.
-- [`Grade.users(id: Int): List<Node>`](../app/src/main/java/com/gradeit/engine/Graph.kt#L17): All nodes that get the picture of node [id].
-- [`Grade.before(n: Node): Set<Int>`](../app/src/main/java/com/gradeit/engine/Graph.kt#L19): Everything node [n] depends on, itself included.
-- [`Grade.common(ids: List<Int>): Int`](../app/src/main/java/com/gradeit/engine/Graph.kt#L22): The last picture that all these nodes share; the clip if there is no other.
-- [`Grade.tidy()`](../app/src/main/java/com/gradeit/engine/Graph.kt#L25): Repairs numbers and connections and puts the nodes in order. Cheap, called after every change.
-- [`Grade.chain()`](../app/src/main/java/com/gradeit/engine/Graph.kt#L38): Grades from versions up to 0.3 were a row, each node saying how it joins the ones before it. Turns that into connections.
-  - [`class Wire(val from: List<Int>, val join: Join = Join.PARALLEL, val mix: Mix = Mix.NORMAL)`](../app/src/main/java/com/gradeit/engine/Graph.kt#L40): What the next node would be connected to.
-  - [`take(n: Node, w: Wire)`](../app/src/main/java/com/gradeit/engine/Graph.kt#L43): Connects a node in the same way.
-- [`Grade.addAfter(n: Node, new: Node, outside: Boolean = false)`](../app/src/main/java/com/gradeit/engine/Graph.kt#L52): Puts [new] behind [n]: everything that came from [n] now comes from [new]. [outside]: works where [n] has selected nothing.
-- [`Grade.addBeside(n: Node, new: Node, join: Join)`](../app/src/main/java/com/gradeit/engine/Graph.kt#L54): Puts [new] beside [n]: it gets the same picture, and both results are put together.
-- [`Grade.mixInto(a: Int, b: Int, join: Join)`](../app/src/main/java/com/gradeit/engine/Graph.kt#L56): Lets [b] join wherever [a] goes. If something else is mixed there already in another way, a node called Mix is put in between.
-- [`Grade.insert(from: Int, to: Node, new: Node)`](../app/src/main/java/com/gradeit/engine/Graph.kt#L60): Puts [new] into the connection from [from] to [to].
-- [`Grade.can(from: Int, to: Node): Boolean`](../app/src/main/java/com/gradeit/engine/Graph.kt#L63): Whether node [to] can get its picture from [from] without going round in a circle.
-- [`Grade.connect(from: Int, to: Node, join: Join?): Boolean`](../app/src/main/java/com/gradeit/engine/Graph.kt#L65): Connects two nodes. [join] null = the only connection, otherwise it is mixed with the ones that are there.
-- [`Grade.cut(from: Int, to: Node): Boolean`](../app/src/main/java/com/gradeit/engine/Graph.kt#L67): Takes a connection away. The end always keeps one.
-- [`Grade.drop(n: Node)`](../app/src/main/java/com/gradeit/engine/Graph.kt#L70): Takes a node out and closes the gap.
-- [`Grade.move(n: Node, back: Boolean): Boolean`](../app/src/main/java/com/gradeit/engine/Graph.kt#L78): Lets a node change places with the one before it ([back]) or after it.
-- [`Grade.replace(i: Int, x: Node)`](../app/src/main/java/com/gradeit/engine/Graph.kt#L81): Puts [x] into the place of node number [i] in the list, with its connections.
-- [`Grade.append(x: Node)`](../app/src/main/java/com/gradeit/engine/Graph.kt#L83): Adds a node at the very end.
-- [`Grade.append(g: Grade)`](../app/src/main/java/com/gradeit/engine/Graph.kt#L85): Adds a whole other grade behind this one.
+- [`Grade.find(id: Int): Node?`](../app/src/main/java/com/gradeit/engine/Graph.kt#L14): The node with this number, also the end.
+- [`Grade.free(): Int`](../app/src/main/java/com/gradeit/engine/Graph.kt#L16): An unused number.
+- [`Grade.no(n: Node): Int`](../app/src/main/java/com/gradeit/engine/Graph.kt#L18): The number people see: only ordinary nodes are counted, in the order in which they were added, so that new connections don't change it.
+- [`Grade.title(id: Int): String`](../app/src/main/java/com/gradeit/engine/Graph.kt#L20): What a node is called in lists and messages.
+- [`Grade.users(id: Int): List<Node>`](../app/src/main/java/com/gradeit/engine/Graph.kt#L22): All nodes that get the picture (or, for key mixers, the key) of node [id].
+- [`Grade.keyUsed(id: Int): Boolean`](../app/src/main/java/com/gradeit/engine/Graph.kt#L24): Whether the selection of this node is used somewhere else.
+- [`Grade.before(n: Node): Set<Int>`](../app/src/main/java/com/gradeit/engine/Graph.kt#L26): Everything node [n] depends on, itself included.
+- [`Grade.path(id: Int): Set<Int>`](../app/src/main/java/com/gradeit/engine/Graph.kt#L29): The nodes a picture has gone through, without those that only gave a key.
+- [`Grade.common(ids: List<Int>): Int`](../app/src/main/java/com/gradeit/engine/Graph.kt#L31): The last picture that all these nodes share; the clip if there is no other.
+- [`Grade.branches(m: Node): List<List<Node>>`](../app/src/main/java/com/gradeit/engine/Graph.kt#L34): The ordinary nodes of each branch that ends in mixer [m], from where the branches part.
+- [`Grade.gives(id: Int, key: Boolean): Boolean`](../app/src/main/java/com/gradeit/engine/Graph.kt#L37): Whether node [id] has a picture to give, and whether it has a key.
+- [`Grade.tidy()`](../app/src/main/java/com/gradeit/engine/Graph.kt#L40): Repairs numbers and connections and puts the nodes in order. Cheap, called after every change.
+- [`Grade.chain()`](../app/src/main/java/com/gradeit/engine/Graph.kt#L56): Grades from versions up to 0.3 were a row, each node saying how it joins the ones before it. Turns that into connections.
+  - [`class Wire(val from: List<Int>, val join: Join = Join.PARALLEL, val mix: Mix = Mix.NORMAL)`](../app/src/main/java/com/gradeit/engine/Graph.kt#L58): What the next node would be connected to.
+  - [`take(n: Node, w: Wire)`](../app/src/main/java/com/gradeit/engine/Graph.kt#L61): Connects a node in the same way.
+  - [`one(w: Wire): Wire`](../app/src/main/java/com/gradeit/engine/Graph.kt#L63): Several pictures become the one of a mixer.
+- [`Grade.addAfter(n: Node, new: Node, outside: Boolean = false)`](../app/src/main/java/com/gradeit/engine/Graph.kt#L72): Puts [new] behind [n]: everything that came from [n] now comes from [new]. [outside]: works where [n] has selected nothing.
+- [`Grade.addBeside(n: Node, new: Node, k: Kind)`](../app/src/main/java/com/gradeit/engine/Graph.kt#L74): Puts [new] beside [n]: it gets the same picture. If [n] doesn't lead into such a mixer yet, one is made behind it.
+- [`Grade.insert(from: Int, to: Node, new: Node)`](../app/src/main/java/com/gradeit/engine/Graph.kt#L79): Puts [new] into the connection from [from] to [to]. Also moves a node that is in the tree already.
+- [`Grade.merge(from: Int, to: Node, other: Int, k: Kind): Boolean`](../app/src/main/java/com/gradeit/engine/Graph.kt#L82): Puts a mixer into the connection from [from] to [to], where the picture of [other] joins.
+- [`Grade.can(from: Int, to: Node, key: Boolean = to.kind == Kind.KEYS): Boolean`](../app/src/main/java/com/gradeit/engine/Graph.kt#L85): Whether node [to] can get its picture or key from [from]: the right kind, and not round in a circle.
+- [`Grade.connect(from: Int, to: Node, at: Int = -1): Boolean`](../app/src/main/java/com/gradeit/engine/Graph.kt#L87): Gives [to] the picture of [from]. A mixer takes it in at place [at] (or last), any other node instead of the one it had.
+- [`Grade.connectKey(from: Int, to: Node, inv: Boolean = false): Boolean`](../app/src/main/java/com/gradeit/engine/Graph.kt#L89): Gives [to] the selection of [from]; [inv] = the opposite of it.
+- [`Grade.cut(from: Int, to: Node): Boolean`](../app/src/main/java/com/gradeit/engine/Graph.kt#L91): Takes a connection away. Without one, the output shows the clip as it is.
+- [`Grade.lift(n: Node)`](../app/src/main/java/com/gradeit/engine/Graph.kt#L94): Closes the gap that node [n] leaves: whatever it fed gets its picture from the node before.
+- [`Grade.drop(n: Node)`](../app/src/main/java/com/gradeit/engine/Graph.kt#L100): Takes a node out and closes the gap. Mixers with only one picture left go too. The last ordinary node stays.
+- [`Grade.move(n: Node, back: Boolean): Boolean`](../app/src/main/java/com/gradeit/engine/Graph.kt#L106): Lets a node change places with the ordinary node before it ([back]) or after it.
+- [`Grade.replace(i: Int, x: Node)`](../app/src/main/java/com/gradeit/engine/Graph.kt#L109): Puts [x] into the place of node number [i] in the list, with its connections.
+- [`Grade.append(x: Node)`](../app/src/main/java/com/gradeit/engine/Graph.kt#L111): Adds a node at the very end.
+- [`Grade.append(g: Grade)`](../app/src/main/java/com/gradeit/engine/Graph.kt#L113): Adds a whole other grade behind this one.
 
 ## Pipeline.kt
 
@@ -350,26 +399,28 @@ this file, improve the comment in the code instead. For the ideas behind it, rea
   - [`class Small(val id: Int, var stamp: Any?)`](../app/src/main/java/com/gradeit/engine/Pipeline.kt#L59): A small texture and what it was made from.
   - [`lut(name: String): Int`](../app/src/main/java/com/gradeit/engine/Pipeline.kt#L62): 3D texture of a LUT; 0 when it is missing.
   - [`table(key: String, w: Int, h: Int, stamp: Any, wrap: Int, make: () -> FloatArray): Int`](../app/src/main/java/com/gradeit/engine/Pipeline.kt#L70): A table as a texture; made again only when [stamp] has changed.
-  - [`mask(slot: Int, wins: List<Win>, w: Int, h: Int): Int`](../app/src/main/java/com/gradeit/engine/Pipeline.kt#L77): Polygons and drawn curves become a small picture, one colour channel each, softened like the other windows.
-  - [`full(t: Tex)`](../app/src/main/java/com/gradeit/engine/Pipeline.kt#L92): Size of the whole picture, also while only a strip of it is made.
-  - [`cst(p: Prog, c: Cst)`](../app/src/main/java/com/gradeit/engine/Pipeline.kt#L95): Hands a colour space transform to the shader.
-  - [`blur(t: Tex, sigma: Float): Tex`](../app/src/main/java/com/gradeit/engine/Pipeline.kt#L102): Blurred copy; [sigma] in pixels of [t]. Large blurs run on a smaller copy, which looks the same and is much faster.
-  - [`key(n: Node, v: FloatArray, src: Tex, slot: Int, ms: Long): Tex?`](../app/src/main/java/com/gradeit/engine/Pipeline.kt#L111): Selection of a node, or null when it works on everything.
-  - [`blank(): Int`](../app/src/main/java/com/gradeit/engine/Pipeline.kt#L124): An empty picture, for steps that aren't used.
-  - [`blankLut(): Int`](../app/src/main/java/com/gradeit/engine/Pipeline.kt#L127): An empty LUT, for nodes without one.
-  - [`working(i: Input): Curve`](../app/src/main/java/com/gradeit/engine/Pipeline.kt#L130): The curve the nodes see, which decides how much the signal changes per stop.
-  - [`perStop(c: Curve): Float`](../app/src/main/java/com/gradeit/engine/Pipeline.kt#L132): How much the signal changes when the light doubles; 0 for normal pictures.
-  - [`input(f: Frame, i: Input, w: Int, h: Int): Tex`](../app/src/main/java/com/gradeit/engine/Pipeline.kt#L135): First step: the clip as the nodes get it, w × h.
-  - [`nodes(src: Tex, g: Grade, i: Input, ms: Long, number: Int, show: Int = -1, into: Int = -1): Pair<Tex, Tex?>`](../app/src/main/java/com/gradeit/engine/Pipeline.kt#L148): All nodes, following their connections (see Graph.kt). Returns the graded picture and, when asked for, the selection of node [show]. With [into], only the picture that goes into that node is made. The caller gives both back to [pool].
-    - [`raw(n: Node): Boolean`](../app/src/main/java/com/gradeit/engine/Pipeline.kt#L156): Whether a node is only used as an upper layer: then its picture stays unmixed, and its selection is applied when the layers are put together.
-    - [`gather(n: Node): Tex`](../app/src/main/java/com/gradeit/engine/Pipeline.kt#L158): The picture that goes into a node: one connection, or several put together.
-  - [`finish(pic: Tex, before: Tex?, key: Tex?, i: Input, look: Look2, fbo: Int, w: Int, h: Int, flip: Boolean, ref: Tex? = null)`](../app/src/main/java/com/gradeit/engine/Pipeline.kt#L187): Draws the finished picture into the target that is bound as [fbo].
-  - [`render(f: Frame, g: Grade, i: Input, look: Look2, workW: Int, workH: Int, fbo: Int, w: Int, h: Int, flip: Boolean)`](../app/src/main/java/com/gradeit/engine/Pipeline.kt#L201): Everything at once: from the source to the target.
-  - [`strip(f: Frame, g: Grade, i: Input, w: Int, h: Int, from: Int, n: Int, out: Tex, dither: Float)`](../app/src/main/java/com/gradeit/engine/Pipeline.kt#L207): Rows [from] to [from] + [n] of a picture of w × h, into [out] (w × n). Made with a margin above and below, so blurs have no seams.
-  - [`read(t: Tex): ByteBuffer`](../app/src/main/java/com/gradeit/engine/Pipeline.kt#L214): Reads a target back. Row 0 is the top of the picture.
-  - [`bake(g: Grade, i: Input, n: Int, ms: Long = 0): FloatArray`](../app/src/main/java/com/gradeit/engine/Pipeline.kt#L220): The whole grade as a LUT with [n] points per side: every colour once through the pipeline. Windows, blur, grain and other effects that depend on the place in the picture can't be part of a LUT and are left out.
-  - [`close()`](../app/src/main/java/com/gradeit/engine/Pipeline.kt#L230): Frees everything on the chip.
-    - [`path(win: Win, w: Float, h: Float): Path`](../app/src/main/java/com/gradeit/engine/Pipeline.kt#L237): Outline of a drawn window in a picture of w × h pixels.
+  - [`matte(name: String): Int`](../app/src/main/java/com/gradeit/engine/Pipeline.kt#L77): The picture of a matte as a texture; 0 when it is missing.
+  - [`mask(slot: Int, wins: List<Win>, w: Int, h: Int): Int`](../app/src/main/java/com/gradeit/engine/Pipeline.kt#L80): Polygons and drawn curves become a small picture, one colour channel each, softened like the other windows.
+  - [`full(t: Tex)`](../app/src/main/java/com/gradeit/engine/Pipeline.kt#L95): Size of the whole picture, also while only a strip of it is made.
+  - [`cst(p: Prog, c: Cst)`](../app/src/main/java/com/gradeit/engine/Pipeline.kt#L98): Hands a colour space transform to the shader.
+  - [`blur(t: Tex, sigma: Float): Tex`](../app/src/main/java/com/gradeit/engine/Pipeline.kt#L105): Blurred copy; [sigma] in pixels of [t]. Large blurs run on a smaller copy, which looks the same and is much faster.
+  - [`key(n: Node, v: FloatArray, src: Tex, slot: Int, ms: Long): Tex?`](../app/src/main/java/com/gradeit/engine/Pipeline.kt#L114): Selection of a node, or null when it works on everything.
+  - [`blank(): Int`](../app/src/main/java/com/gradeit/engine/Pipeline.kt#L127): An empty picture, for steps that aren't used.
+  - [`blankLut(): Int`](../app/src/main/java/com/gradeit/engine/Pipeline.kt#L130): An empty LUT, for nodes without one.
+  - [`working(i: Input): Curve`](../app/src/main/java/com/gradeit/engine/Pipeline.kt#L133): The curve the nodes see, which decides how much the signal changes per stop.
+  - [`perStop(c: Curve): Float`](../app/src/main/java/com/gradeit/engine/Pipeline.kt#L135): How much the signal changes when the light doubles; 0 for normal pictures.
+  - [`input(f: Frame, i: Input, w: Int, h: Int): Tex`](../app/src/main/java/com/gradeit/engine/Pipeline.kt#L138): First step: the clip as the nodes get it, w × h.
+  - [`nodes(src: Tex, g: Grade, i: Input, ms: Long, number: Int, show: Int = -1, into: Int = -1): Pair<Tex, Tex?>`](../app/src/main/java/com/gradeit/engine/Pipeline.kt#L151): All nodes, following their connections (see Graph.kt). Returns the graded picture and, when asked for, the selection of node [show]. With [into], only the picture that goes into that node is made. The caller gives both back to [pool].
+    - [`raw(n: Node): Boolean`](../app/src/main/java/com/gradeit/engine/Pipeline.kt#L159): Whether a node is only used as an upper layer: then its picture stays unmixed, and its selection is applied when the layers are put together.
+    - [`two(a: Tex, b: Tex, c: Tex, how: Int, mix: Int = 0, inv: Boolean = false): Tex`](../app/src/main/java/com/gradeit/engine/Pipeline.kt#L161): Draws two pictures into a new one: 1 parallel, 2 layer, 3 to 5 keys (see [KeyMix]), 6 the selection of a node together with the key it gets.
+    - [`gather(n: Node): Tex`](../app/src/main/java/com/gradeit/engine/Pipeline.kt#L163): The picture that goes into a node; in a mixer, all of them put together.
+  - [`finish(pic: Tex, before: Tex?, key: Tex?, i: Input, look: Look2, fbo: Int, w: Int, h: Int, flip: Boolean, ref: Tex? = null)`](../app/src/main/java/com/gradeit/engine/Pipeline.kt#L194): Draws the finished picture into the target that is bound as [fbo].
+  - [`render(f: Frame, g: Grade, i: Input, look: Look2, workW: Int, workH: Int, fbo: Int, w: Int, h: Int, flip: Boolean)`](../app/src/main/java/com/gradeit/engine/Pipeline.kt#L208): Everything at once: from the source to the target.
+  - [`strip(f: Frame, g: Grade, i: Input, w: Int, h: Int, from: Int, n: Int, out: Tex, dither: Float)`](../app/src/main/java/com/gradeit/engine/Pipeline.kt#L214): Rows [from] to [from] + [n] of a picture of w × h, into [out] (w × n). Made with a margin above and below, so blurs have no seams.
+  - [`read(t: Tex): ByteBuffer`](../app/src/main/java/com/gradeit/engine/Pipeline.kt#L221): Reads a target back. Row 0 is the top of the picture.
+  - [`bake(g: Grade, i: Input, n: Int, ms: Long = 0): FloatArray`](../app/src/main/java/com/gradeit/engine/Pipeline.kt#L227): The whole grade as a LUT with [n] points per side: every colour once through the pipeline. Windows, blur, grain and other effects that depend on the place in the picture can't be part of a LUT and are left out.
+  - [`close()`](../app/src/main/java/com/gradeit/engine/Pipeline.kt#L237): Frees everything on the chip.
+    - [`path(win: Win, w: Float, h: Float): Path`](../app/src/main/java/com/gradeit/engine/Pipeline.kt#L244): Outline of a drawn window in a picture of w × h pixels.
 
 ## Stage.kt
 
@@ -521,10 +572,12 @@ this file, improve the comment in the code instead. For the ideas behind it, rea
   - [`dir(ctx: Context)`](../app/src/main/java/com/gradeit/colour/Luts.kt#L124): Folder of the imported LUTs.
   - [`names(ctx: Context): List<String>`](../app/src/main/java/com/gradeit/colour/Luts.kt#L126): Their names in order.
   - [`load(ctx: Context, name: String): CubeLut?`](../app/src/main/java/com/gradeit/colour/Luts.kt#L128): A LUT by name, null when it is missing or damaged.
-  - [`open(ctx: Context, uri: Uri): CubeLut`](../app/src/main/java/com/gradeit/colour/Luts.kt#L130): Reads a picked file. Throws with a readable reason when it isn't a LUT.
-  - [`text(title: String, n: Int, d: FloatArray): String`](../app/src/main/java/com/gradeit/colour/Luts.kt#L136): .cube text of a table; [n] points per side, red changing fastest.
-  - [`save(ctx: Context, l: CubeLut)`](../app/src/main/java/com/gradeit/colour/Luts.kt#L139): Keeps a LUT in the app.
-  - [`delete(ctx: Context, name: String)`](../app/src/main/java/com/gradeit/colour/Luts.kt#L141): Deletes a LUT.
+  - [`open(ctx: Context, uri: Uri): List<CubeLut>`](../app/src/main/java/com/gradeit/colour/Luts.kt#L130): Reads a picked file: a LUT, or a .zip with LUTs in it. Throws with a readable reason when there is none.
+  - [`named(s: String)`](../app/src/main/java/com/gradeit/colour/Luts.kt#L136): A file name as the name of a LUT.
+  - [`unzip(b: ByteArray): List<CubeLut>`](../app/src/main/java/com/gradeit/colour/Luts.kt#L138): All .cube and .3dl files of a .zip. At most 200 of them and 40 MB each, so that a damaged file can't fill the memory.
+  - [`text(title: String, n: Int, d: FloatArray): String`](../app/src/main/java/com/gradeit/colour/Luts.kt#L142): .cube text of a table; [n] points per side, red changing fastest.
+  - [`save(ctx: Context, l: CubeLut)`](../app/src/main/java/com/gradeit/colour/Luts.kt#L145): Keeps a LUT in the app.
+  - [`delete(ctx: Context, name: String)`](../app/src/main/java/com/gradeit/colour/Luts.kt#L147): Deletes a LUT.
 
 # Clips and exports (media/)
 
@@ -562,6 +615,13 @@ this file, improve the comment in the code instead. For the ideas behind it, rea
   - [`wide(ctx: Context, u: Uri): Boolean`](../app/src/main/java/com/gradeit/media/Media.kt#L55): Whether a photo holds more colours than sRGB; it is then read as Display P3 (see [photo]).
   - [`photo(ctx: Context, u: Uri, maxSide: Int): Bitmap`](../app/src/main/java/com/gradeit/media/Media.kt#L58): A photo upright, at most [maxSide] long, in sRGB or Display P3.
   - [`photoSize(ctx: Context, u: Uri): Pair<Int, Int>`](../app/src/main/java/com/gradeit/media/Media.kt#L62): Upright size of a photo.
+
+## Mattes.kt
+
+- [`object Mattes`](../app/src/main/java/com/gradeit/media/Mattes.kt#L10): Mattes: black and white pictures that say where a node works. Kept as small grey pictures in the app, so the original isn't needed any more.
+  - [`dir(ctx: Context)`](../app/src/main/java/com/gradeit/media/Mattes.kt#L12): Where they are.
+  - [`add(ctx: Context, u: Uri): String`](../app/src/main/java/com/gradeit/media/Mattes.kt#L14): Brings a picture in and returns its file name. Transparent parts count as black.
+  - [`load(ctx: Context, name: String): Bitmap?`](../app/src/main/java/com/gradeit/media/Mattes.kt#L20): The picture, or null when it is missing.
 
 ## Exporter.kt
 

@@ -6,9 +6,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); os.chdir(ROO
 SRC = "app/src/main/java/com/gradeit"; OUT = "docs/REFERENCE.md"
 # The folders below SRC, in reading order.
 GROUPS = [("Screens (screen/, pages/, settings/)", "EditorActivity Tools ExportSheet LibraryActivity SettingsActivity Prefs Crash"),
-          ("Building blocks of the screens (ui/)", "Kit Controls TreeView ScopeView Overlay"),
+          ("Building blocks of the screens (ui/)", "Kit Controls TreeView TimeLine ScopeView Overlay"),
           ("Grading engine (engine/)", "Params Grade Graph Pipeline Stage Gl Egl ScopeData Auto Looks Tracking Par"),
-          ("Colour (colour/)", "Transform Luts"), ("Clips and exports (media/)", "Clip Media Exporter ExportService Thumbs"),
+          ("Colour (colour/)", "Transform Luts"), ("Clips and exports (media/)", "Clip Media Mattes Exporter ExportService Thumbs"),
           ("Files (files/)", "RawPhoto Ljpg Tiff Output")]
 DECL = re.compile(r"^(\s*)((?:(?:private|internal|override|inline|enum|data|abstract|open|sealed|protected|lateinit|const|@\w+(?:\([^)]*\))?)\s+)*)(class|object|interface|fun)\s+(?:<[^>]*>\s*)?([\w.<>]+)(.*)")
 

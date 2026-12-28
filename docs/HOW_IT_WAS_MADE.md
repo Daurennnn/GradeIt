@@ -83,19 +83,23 @@ A blur is split into sideways and downwards, which costs 2 × 13 instead of 169 
 
 ## 7 Joining nodes
 
-Every node has a number and a list of the nodes it gets its picture from; 0 is the clip (`Graph.kt`). That is all a tree needs. After each change `Grade.tidy` sorts the nodes so that every node comes after those it depends on; a connection that would make a circle is refused by `Grade.can`.
+Every node has a number, the number of the node it gets its picture from, and the one it gets a selection from; 0 is the clip (`Graph.kt`). Only mixers have a list of several. That is all a tree needs. After each change `Grade.tidy` sorts the nodes so that every node comes after those it depends on; a connection that would make a circle is refused by `Grade.can`.
 
-`Pipeline.nodes` walks through that list. If several lines lead into a node, `mix.glsl` puts the pictures together first:
+`Pipeline.nodes` walks through that list. In a mixer, `mix.glsl` puts the pictures together:
 
 - *Parallel*: `a + b − common`, where *common* is the last picture both branches share (`Grade.common`). So only the changes of the branches are added, not the picture itself twice.
 - *Layer*: b lies on a with a blend mode, where b's node has selected something.
-- *Outside* is a serial node with a rule: its selection is multiplied by the opposite of another node's selection, which travels in the fourth channel (alpha) of each picture.
+- *Key mixer*: puts selections together: any of them, only where all are, or the first without the others.
+- A selection travels in the fourth channel (alpha) of each picture. A node with a blue line multiplies its own selection by that one, or by the opposite of it; *Outside* is just that.
+- A *matte* is a picture from a file, kept by the app as grey values (`Mattes.kt`) and drawn into the same channel (`matte.glsl`).
 
 A picture is given back to a `Pool` as soon as no later node needs it: making new ones for every frame would be slow. A node with nothing set hands its picture on without any work.
 
-Grades from before 0.4 were a row in which each node said how it joins the ones before; `Grade.chain` turns that into connections.
+Grades from before 0.4 were a row in which each node said how it joins the ones before; `Grade.chain` turns that into connections. In 0.4 any node could take several pictures; `Grade.tidy` puts a mixer in front of those.
 
-*Code: `Graph.kt`, `Pipeline.nodes`, `mix.glsl`, `TreeView`*
+**The tree on the screen.** `TreeView` finds the nearest point, line or node under the finger. A line in the hand has one fixed end; when it is let go, it is connected, led elsewhere, or, on an empty place, cut. Nodes find their own places until you move one or draw a line; then all keep theirs. The small pictures are the grade calculated up to that node.
+
+*Code: `Graph.kt`, `Pipeline.nodes`, `mix.glsl`, `matte.glsl`, `Mattes`, `TreeView`*
 
 ## 8 Scopes
 

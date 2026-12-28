@@ -62,7 +62,13 @@ enum class Cv(val label: String, val flat: Boolean, val cyclic: Boolean = false)
     companion object { val ALL = values() }
 }
 
-/** How a new node is added, and how several pictures going into one node are put together (parallel or layer). */
+/** What a node is: an ordinary one, a mixer for pictures, a mixer for selections, or a matte (a selection from a picture file). [picture]: gives a picture; [many]: takes several connections. */
+enum class Kind(val label: String, val picture: Boolean, val many: Boolean) { NODE("Node", true, false), PARALLEL("Parallel mixer", true, true), LAYER("Layer mixer", true, true), KEYS("Key mixer", false, true), MATTE("Matte", false, false) }
+
+/** How the keys going into a key mixer are put together. */
+enum class KeyMix(val label: String) { ADD("Add: selected by any of them"), BOTH("Overlap: selected by all of them"), TAKE("Subtract: the first without the others") }
+
+/** How a new node is added. */
 enum class Join(val label: String, val hint: String) {
     SERIAL("Serial", "Works on the result of the node before"),
     PARALLEL("Parallel", "Gets the same picture as the node before; both changes are added together"),

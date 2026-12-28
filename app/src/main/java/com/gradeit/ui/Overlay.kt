@@ -94,20 +94,3 @@ class Overlay(ctx: Context) : View(ctx) {
     /** Keeps the chosen shape of the crop. */
     fun fit(k: Int = 2) { val g = geo ?: return; if (ratio <= 0f) return; val asp = width.toFloat() / height * view[2] / view[3]; val w = g.r - g.l; val h = g.b - g.t; val need = w * asp / ratio; if (need <= 1f && k and 3 != 0) { if (g.t + need <= 1f) g.b = g.t + need else { g.b = 1f; g.t = 1 - need } } else { val nw = min(1f, h * ratio / asp); if (g.l + nw <= 1f) g.r = g.l + nw else { g.r = 1f; g.l = 1 - nw }; val hh = (g.r - g.l) * asp / ratio; g.b = min(1f, g.t + hh) }; invalidate() }
 }
-
-/** Time line of a video: position, the part to export, keyframes. Drag anywhere to move through the clip; drag the two edges to set in and out. */
-class TimeBar(ctx: Context) : View(ctx) {
-    var us = 1L; var inUs = 0L; var outUs = 0L; var ms = 0L; set(v) { field = v; invalidate() }
-    var keys: List<Long> = emptyList(); set(v) { field = v; invalidate() }
-    var onSeek: ((Long) -> Unit)? = null; var onTrim: (() -> Unit)? = null
-    private val p = Paint(Paint.ANTI_ALIAS_FLAG); private var part = 0; private val m get() = dp(12f)
-    /** Place of a time on the line. */
-    private fun x(u: Long) = m + (width - 2 * m) * u / max(1L, us); private fun at(x: Float) = ((x - m) / (width - 2 * m) * us).toLong().coerceIn(0, us)
-    private val end get() = if (outUs > 0) outUs else us
-    override fun onDraw(c: Canvas) { val y = height / 2f; p.style = Paint.Style.FILL; p.color = 0xFF2A2A2A.toInt(); c.drawRect(m, y - dp(7f), width - m, y + dp(7f), p); p.color = Theme.a(0x38); c.drawRect(x(inUs), y - dp(7f), x(end), y + dp(7f), p)
-        p.color = if (inUs > 0 || outUs in 1 until us) Theme.accent else 0xFF777777.toInt(); c.drawRect(x(inUs) - dp(3f), y - dp(9f), x(inUs), y + dp(9f), p); c.drawRect(x(end), y - dp(9f), x(end) + dp(3f), y + dp(9f), p); p.color = Theme.soft; for (k in keys) { val q = x(k * 1000); c.save(); c.rotate(45f, q, y); c.drawRect(q - dp(2.6f), y - dp(2.6f), q + dp(2.6f), y + dp(2.6f), p); c.restore() }; p.color = Color.WHITE; val q = x(ms * 1000); c.drawRect(q - dp(1f), y - dp(12f), q + dp(1f), y + dp(12f), p); c.drawCircle(q, y - dp(12f), dp(3.5f), p) }
-    override fun onTouchEvent(e: MotionEvent): Boolean { when (e.actionMasked) {
-        MotionEvent.ACTION_DOWN -> { parent.requestDisallowInterceptTouchEvent(true); val pos = x(ms * 1000); part = if (abs(e.x - pos) < dp(12f)) 0 else if (abs(e.x - x(inUs)) < dp(14f)) 1 else if (abs(e.x - x(end)) < dp(14f)) 2 else 0; if (part == 0) { ms = at(e.x) / 1000; onSeek?.invoke(ms) } }
-        MotionEvent.ACTION_MOVE -> { val u = at(e.x); when (part) { 1 -> inUs = min(u, end - 100_000).coerceAtLeast(0); 2 -> { outUs = max(u, inUs + 100_000).coerceAtMost(us); if (outUs >= us) outUs = 0 }; else -> {} }; ms = (when (part) { 1 -> inUs; 2 -> end; else -> u }) / 1000; onSeek?.invoke(ms); invalidate() }
-        MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> if (part != 0) onTrim?.invoke() }; return true }
-}

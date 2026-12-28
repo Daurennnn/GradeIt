@@ -72,6 +72,9 @@ class Pipeline(private val ctx: Context) {
         if (t.stamp != stamp) { t.stamp = stamp; spare(); glBindTexture(GL_TEXTURE_2D, t.id); glPixelStorei(GL_UNPACK_ALIGNMENT, 2); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA16F, w, h, 0, GL_RGBA, GL_HALF_FLOAT, Tex.half(make())); Tex.params(GL_TEXTURE_2D, wrap) }
         return t.id
     }
+    private val mattes = HashMap<String, Int>()
+    /** The picture of a matte as a texture; 0 when it is missing. */
+    private fun matte(name: String): Int = mattes.getOrPut(name) { val b = Mattes.load(ctx, name) ?: return 0; val a = IntArray(1); glGenTextures(1, a, 0); spare(); glBindTexture(GL_TEXTURE_2D, a[0]); GLUtils.texImage2D(GL_TEXTURE_2D, 0, b, 0); Tex.params(GL_TEXTURE_2D); b.recycle(); a[0] }
     private val masks = HashMap<Int, Small>()
     /** Polygons and drawn curves become a small picture, one colour channel each, softened like the other windows. */
     private fun mask(slot: Int, wins: List<Win>, w: Int, h: Int): Int {
@@ -150,18 +153,22 @@ class Pipeline(private val ctx: Context) {
         // A picture is given back as soon as nothing needs it any more. A node that changes nothing hands on the picture it got, so pictures are counted, not nodes.
         val made = HashMap<Int, Tex>(); made[0] = src; val held = java.util.IdentityHashMap<Tex, Int>(); fun hold(t: Tex): Tex { if (t !== src) held[t] = (held[t] ?: 0) + 1; return t }
         fun drop(t: Tex) { if (t === src) return; val c = (held[t] ?: 1) - 1; if (c <= 0) { held.remove(t); pool.give(t) } else held[t] = c }
-        val list = g.nodes.filter { it.id in need && it !== end } + end; val left = HashMap<Int, Int>(); fun refs(n: Node): List<Int> { val l = n.src.filter { it in need || it == 0 }; return l + (if (n.keyFrom > 0) listOf(n.keyFrom) else emptyList()) + (if (l.size > 1) listOf(g.common(l)) else emptyList()) }
+        val list = g.nodes.filter { it.id in need && it !== end } + end; val left = HashMap<Int, Int>(); fun refs(n: Node): List<Int> { val l = n.src.filter { it in need || it == 0 }; return l + (if (n.keyFrom > 0) listOf(n.keyFrom) else emptyList()) + (if (l.size > 1 && n.kind == Kind.PARALLEL || n.kind == Kind.LAYER) listOf(g.common(l)) else emptyList()) }
         for (n in list) for (r in refs(n)) left[r] = (left[r] ?: 0) + 1
         /** Whether a node is only used as an upper layer: then its picture stays unmixed, and its selection is applied when the layers are put together. */
-        fun raw(n: Node): Boolean { val u = g.users(n.id).filter { it.id in need || it === end }; return u.isNotEmpty() && u.all { it.join == Join.LAYER && it.src.size > 1 && it.src[0] != n.id } && list.none { it.keyFrom == n.id } }
-        /** The picture that goes into a node: one connection, or several put together. */
-        fun gather(n: Node): Tex { val l = n.src.filter { it in made }; if (l.isEmpty()) return src; var cur = hold(made[l[0]]!!); if (l.size == 1) return cur; val com = made[g.common(l)] ?: src
-            for (q in l.drop(1)) { val o = g.find(q); val t = made[q]!!; if (n.join == Join.LAYER && o != null && (!o.on || t === com && n.mix == Mix.NORMAL)) continue
-                val r = hold(pool.get(src.w, src.h)); val p = prog("mix"); p.use(); p.tex("uA", 0, cur.id); p.tex("uB", 1, t.id); p.tex("uC", 2, com.id); p.i("uJoin", if (n.join == Join.LAYER) 2 else 1); p.i("uMix", n.mix.ordinal); draw(r); drop(cur); cur = r }
+        fun raw(n: Node): Boolean { val u = g.users(n.id).filter { it.id in need || it === end }; return u.isNotEmpty() && u.all { it.kind == Kind.LAYER && it.src[0] != n.id } && !g.keyUsed(n.id) }
+        /** Draws two pictures into a new one: 1 parallel, 2 layer, 3 to 5 keys (see [KeyMix]), 6 the selection of a node together with the key it gets. */
+        fun two(a: Tex, b: Tex, c: Tex, how: Int, mix: Int = 0, inv: Boolean = false): Tex { val r = pool.get(src.w, src.h); val p = prog("mix"); p.use(); p.tex("uA", 0, a.id); p.tex("uB", 1, b.id); p.tex("uC", 2, c.id); p.i("uJoin", how); p.i("uMix", mix); p.i("uInv", if (inv) 1 else 0); draw(r); return r }
+        /** The picture that goes into a node; in a mixer, all of them put together. */
+        fun gather(n: Node): Tex {
+            if (n.kind == Kind.MATTE) { val t = matte(n.matte); if (t == 0) return src; val r = hold(pool.get(src.w, src.h)); val p = prog("matte"); p.use(); p.tex("uIn", 0, t); p.i("uInv", if (n.keyInv) 0 else 1); p.f("uTile", tile?.get(0) ?: 0f, tile?.get(1) ?: 1f); draw(r); return r }
+            val l = n.src.filter { it in made }; if (l.isEmpty()) return src; var cur = hold(made[l[0]]!!); if (l.size == 1) return cur; val com = made[g.common(l)] ?: src
+            for (q in l.drop(1)) { val o = g.find(q); val t = made[q]!!; if (n.kind == Kind.LAYER && o != null && (!o.on || t === com && n.mix == Mix.NORMAL)) continue
+                val x = hold(two(cur, t, com, when (n.kind) { Kind.LAYER -> 2; Kind.KEYS -> 3 + n.keyMix.ordinal; else -> 1 }, n.mix.ordinal)); drop(cur); cur = x }
             return cur }
         var result: Tex = src
         for (n in list) { val got = gather(n); val k = g.nodes.indexOf(n)
-            if (n === end) result = got else if (!n.on || n.idle && k != show && !n.selects) made[n.id] = got else {
+            if (n === end) result = got else if (n.kind != Kind.NODE || !n.on || n.idle && k != show && !n.selects && !g.keyUsed(n.id)) made[n.id] = got else {
             val v = n.at(ms); var inp = got
         // Noise first, so nothing after it makes the noise stronger.
         var clean: Tex? = null; if (v[P.NR_LUM.ordinal] > 0 || v[P.NR_CHROMA.ordinal] > 0) { val t = pool.get(src.w, src.h); val p = prog("nr"); p.use(); glUniform1fv(p["uP"], v.size, v, 0); p.tex("uIn", 0, inp.id); p.f("uPix", 1f / src.w, 1f / src.h); draw(t); clean = t; inp = t }
@@ -175,9 +182,9 @@ class Pipeline(private val ctx: Context) {
         val bits = Tables.curveBits(n); p.tex("uCurves", 5, table("c$k", Tables.CURVE_N, 3, n.curves.joinToString("|") { c -> c.joinToString { it.joinToString(",") } }, GL_CLAMP_TO_EDGE) { Tables.curves(n) })
         p.tex("uWarp", 6, table("w$k", Tables.WARP_N, Tables.WARP_N, n.warp.joinToString("|") { it.joinToString(",") }, GL_REPEAT) { Tables.warp(n) })
         val l = lut(n.lut); p.tex("uLut", 7, if (l != 0) l else blankLut(), GL_TEXTURE_3D)
-        p.i("uCurveBits", bits); p.i("uFrom", if (n.keyFrom == 0) 0 else if (n.keyInv) 2 else 1); p.i("uRaw", if (raw(n)) 1 else 0); p.i("uHasKey", if (key != null) 1 else 0); p.i("uHasLut", if (l != 0) 1 else 0); p.i("uHasWarp", if (n.warp.isNotEmpty()) 1 else 0)
+        p.i("uCurveBits", bits); val giver = g.find(n.keyFrom)?.takeIf { it.on && (it.kind != Kind.KEYS || it.src.isNotEmpty()) }; p.i("uFrom", if (giver == null) 0 else if (n.keyInv) 2 else 1); p.i("uRaw", if (raw(n)) 1 else 0); p.i("uHasKey", if (key != null) 1 else 0); p.i("uHasLut", if (l != 0) 1 else 0); p.i("uHasWarp", if (n.warp.isNotEmpty()) 1 else 0)
         p.i("uFrame", number); p.f("uStop", stop); p.f("uSize", full(src)[0], full(src)[1]); p.f("uTile", tile?.get(0) ?: 0f, tile?.get(1) ?: 1f); draw(out)
-        pool.give(small); pool.give(wide); if (k == show && key != null) shown = key else pool.give(key); pool.give(clean); drop(got); made[n.id] = hold(out) }
+        pool.give(small); pool.give(wide); if (k == show && giver != null) { shown = two(key ?: src, made[n.keyFrom] ?: src, src, if (key != null) 6 else 7, inv = n.keyInv); pool.give(key) } else if (k == show && key != null) shown = key else pool.give(key); pool.give(clean); drop(got); made[n.id] = hold(out) }
             for (r in refs(n)) { val c = (left[r] ?: 1) - 1; left[r] = c; if (c == 0 && r != 0) made.remove(r)?.let { drop(it) } }
             if (n !== end && (left[n.id] ?: 0) == 0) made.remove(n.id)?.let { drop(it) } }
         return result to shown
@@ -220,7 +227,7 @@ class Pipeline(private val ctx: Context) {
     fun bake(g: Grade, i: Input, n: Int, ms: Long = 0): FloatArray {
         val v = FloatArray(n * n * n * 4); for (b in 0 until n) for (gg in 0 until n) for (r in 0 until n) { val o = ((b * n) + gg) * n + r; v[o * 4] = r / (n - 1f); v[o * 4 + 1] = gg / (n - 1f); v[o * 4 + 2] = b / (n - 1f); v[o * 4 + 3] = 1f }
         val id = table("bake", n * n, n, n, GL_CLAMP_TO_EDGE) { FloatArray(v.size) { q -> val c = q % 4; val x = q / 4 % (n * n); val y = q / 4 / (n * n); if (c == 3) 1f else if (c == 0) x % n / (n - 1f) else if (c == 1) x / n / (n - 1f) else y / (n - 1f) } }
-        val clean = g.copy(); clean.nodes.forEach { m -> m.wins.clear(); for (q in LOCAL) m.v[q.ordinal] = q.def; LOCAL.forEach { m.keys.remove(it) } }
+        val clean = g.copy(); clean.nodes.removeAll { it.kind == Kind.MATTE }; clean.tidy(); clean.nodes.forEach { m -> m.wins.clear(); for (q in LOCAL) m.v[q.ordinal] = q.def; LOCAL.forEach { m.keys.remove(it) } }
         val f = Frame(id, false, IDENTITY, n * n, n, ms); val src = input(f, i, n * n, n); val (pic, k) = nodes(src, clean, i, ms, 0); val out = pool.get(n * n, n); finish(pic, null, null, i, Look2(dither = 0f), out.fbo, n * n, n, false)
         val fb = ByteBuffer.allocateDirect(n * n * n * 16).order(ByteOrder.nativeOrder()); glBindFramebuffer(GL_FRAMEBUFFER, out.fbo); glReadPixels(0, 0, n * n, n, GL_RGBA, GL_FLOAT, fb); fb.rewind(); val a = fb.asFloatBuffer(); val r = FloatArray(n * n * n * 3) { a.get(it / 3 * 4 + it % 3) }
         if (pic !== src) pool.give(pic); pool.give(k); pool.give(src); pool.give(out); return r

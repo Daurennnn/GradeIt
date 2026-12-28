@@ -14,7 +14,7 @@ GradeIt follows the way Resolve's *Colour* page works, so knowledge carries over
 | Power windows (here: Masks): circle, linear, polygon, curve, gradient | ✔ |
 | Tracker: windows, stabiliser, FX | ✔ windows |
 | Magic Mask, depth map, face refinement, relight, SuperScale | ✘ need Resolve's neural engine |
-| Nodes: serial, parallel, layer, outside, splitter/combiner, compound, free graph | ✔ a free tree with serial, parallel, layer, outside and shared selections; mixers are part of the node they lead into. ✘ compound nodes, splitting into red, green and blue |
+| Nodes: serial, parallel, layer, outside, splitter/combiner, compound, free graph | ✔ a free tree with serial, parallel, layer and outside nodes, separate parallel, layer and key mixers, key inputs, matte pictures, lines by drag and drop. ✘ compound nodes, matte videos, splitting into red, green and blue |
 | Blur, sharpen, mist | ✔ |
 | Noise reduction: spatial, temporal | ✔ spatial; ✘ temporal |
 | Resolve FX (about 100) | ✔ grain, halation, glow, vignette, dehaze, fringing |

@@ -15,7 +15,7 @@ const res = await page.evaluate(async ([T, S, img]) => {
   const make = n => { const src = head + (['node', 'key', 'nr'].includes(n) ? T.header : '') + (['input', 'final'].includes(n) ? S['cst.glsl'] : '') + S[n + '.glsl']; const p = g.createProgram();
     for (const [t, s] of [[g.VERTEX_SHADER, S['quad.vert']], [g.FRAGMENT_SHADER, src]]) { const h = g.createShader(t); g.shaderSource(h, s); g.compileShader(h); if (!g.getShaderParameter(h, g.COMPILE_STATUS)) throw new Error(n + ': ' + g.getShaderInfoLog(h)); g.attachShader(p, h) }
     g.linkProgram(p); if (!g.getProgramParameter(p, g.LINK_STATUS)) throw new Error(n + ' link: ' + g.getProgramInfoLog(p)); return p };
-  const P = {}; for (const n of ['input', 'key', 'blur', 'nr', 'node', 'mix', 'final']) P[n] = make(n); console.log('all shaders compile');
+  const P = {}; for (const n of ['input', 'key', 'blur', 'nr', 'node', 'mix', 'matte', 'final']) P[n] = make(n); console.log('all shaders compile');
   const tex = (w, h, data, fmt = 'f') => { const t = g.createTexture(); g.bindTexture(g.TEXTURE_2D, t); if (data instanceof Image) g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, data); else g.texImage2D(g.TEXTURE_2D, 0, g.RGBA16F, w, h, 0, g.RGBA, g.FLOAT, data || null);
     for (const [k, v] of [[g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_MAG_FILTER, g.LINEAR], [g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE]]) g.texParameteri(g.TEXTURE_2D, k, v); return t };
   const fb = t => { const f = g.createFramebuffer(); g.bindFramebuffer(g.FRAMEBUFFER, f); g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, t, 0); return f };
@@ -37,7 +37,7 @@ const res = await page.evaluate(async ([T, S, img]) => {
   chk('nothing set changes nothing (levels of 255)', diff(shot({}), orig), 1);
   // Two pictures put together: a branch that changed nothing adds nothing; a layer with no selection stays invisible, with a full one it covers.
   { const all = tex(W, H, im), pix = (j, m, av) => { const b = tex(W, H, new Float32Array(W * H * 4).map((_, i) => i % 4 == 3 ? av : .5)), t = g.createTexture(); g.bindTexture(g.TEXTURE_2D, t); g.texStorage2D(g.TEXTURE_2D, 1, g.RGBA8, W, H);
-      run('mix', W, H, fb(t), { uA: all, uB: b, uC: b }, (U, I) => { I('uJoin', j); I('uMix', m) }); const px = new Uint8ClampedArray(W * H * 4); g.readPixels(0, 0, W, H, g.RGBA, g.UNSIGNED_BYTE, px); return px };
+      run('mix', W, H, fb(t), { uA: all, uB: b, uC: b }, (U, I) => { I('uJoin', j); I('uMix', m); I('uInv', 0) }); const px = new Uint8ClampedArray(W * H * 4); g.readPixels(0, 0, W, H, g.RGBA, g.UNSIGNED_BYTE, px); return px };
     const grey = pix(2, 0, 1); chk('parallel with an unchanged branch', diff(pix(1, 0, 1), pix(2, 0, 0)), 1); chk('a full layer covers', Math.max(Math.abs(grey[0] - 128), Math.abs(grey[W * 2 + 1] - 128)), 1) }
   for (const l of ['APPLE_LOG', 'S_LOG3', 'V_LOG', 'LOGC3', 'DI', 'O_LOG2', 'MI_LOG', 'HLG', 'PQ']) chk('there and back through ' + l, diff(shot({}, { log: l }), orig), l == 'HLG' ? 2 : 2);
   const tests = { gain: [{ GAIN_Y: 1.3 }], lift: [{ LIFT_Y: .1 }], warm: [{ TEMP: .5 }], contrast: [{ CONTRAST: 1.5, SAT: 1.2 }], teal_orange: [{ LS_B: .06, LS_R: -.05, LH_R: .06, LH_B: -.05, CONTRAST: 1.15 }], detail: [{ DETAIL: .8 }], boost: [{ BOOST: .8 }], shadows: [{ SHADOWS: .8, HIGHLIGHTS: -.6 }], hue: [{ HUE: 60 }], mono: [{ MONO: 1 }], hdr: [{ DARK_E: 1, HIGH_E: -1, LIGHT_X: .1 }],

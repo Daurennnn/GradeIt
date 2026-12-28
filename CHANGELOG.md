@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.5
+
+- **The node tree works like the node editor of DaVinci Resolve**: clip and output, small pictures in every node, green points for pictures, blue ones for selections
+- **Lines by drag and drop**: connect, lead elsewhere, or drag a line away to disconnect it. A line dropped onto another line makes a mixer there; a node dropped onto a line goes in between
+- **Mixers are nodes of their own**: parallel, layer and key mixer. Older grades are converted by themselves
+- **Masks into nodes**: the blue input of a node takes the selection of another node, or a black and white picture from a file (*+ Matte*)
+- **Connect, Grab, Select**: move nodes freely, or draw a frame around several to move, switch off or delete them together. *Tidy up* arranges the tree again
+- What the finger touches lights up at once; places where a line can go get bigger
+- **New bar at the bottom** in two halves: tools for the open node (Colour, Select, Effects) and for the whole clip (Nodes, Looks, Clip). All tools of a group are visible, nothing has to be swiped
+- **New time line**: the white line stays in the middle and the film moves under it, with small pictures. Throw it, tap a place, pinch from the whole clip down to single frames, double tap for near and far
+- **Clipping buttons in the histogram**: the left triangle shows lost shadows in the picture, the right one lost highlights. They fill with colour when something is clipped
+- Parallel nodes and layers are one stack in the row of nodes; a tap spreads it out, **›‹** stacks it again
+- Fixed: a new app style or theme colour showed only after opening the app again. Nodes, wheels and sliders keep their shape in every style
+- Samsung Log: a button opens Samsung's page with the free LUT, and LUTs can be added straight from a .zip
+- Up to 32 nodes, mixers included
+
 ## 0.4
 
 - **Node tree**: see all nodes and their connections, draw new ones with a finger, cut them, put a node into a line, mix any number of branches as parallel or layers, take over the selection of another node. Older grades are converted by themselves
