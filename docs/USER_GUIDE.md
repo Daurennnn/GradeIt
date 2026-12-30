@@ -26,7 +26,7 @@ Hold the picture to see it before the grade. Everything can be undone. Your file
 From top to bottom:
 
 - **Bar**: back, undo, redo, **◧** compare and view, **⋮** more, Export.
-- **Picture**: pinch to magnify, drag to move, double tap to fit. Hold: before the grade.
+- **Picture**: pinch to magnify, drag to move, double tap to fit. Hold: before the grade. Tap: place a point (see *Points*).
 - **Time line** (videos): the white line in the middle is the moment you see, the film moves under it.
   - Drag or throw the film, or tap a place to go there.
   - Pinch to change the scale, from the whole clip to single frames; double tap for near and far. Up close it clicks for every frame and stops on whole ones.
@@ -138,6 +138,18 @@ The open node has a red outline, picked nodes a white one. Dark nodes aren't con
 Hold a node to switch it off, copy, paste (also into other clips), duplicate, move or delete it.
 
 A good order: 1 correction · 2 look · 3 and more: sky, skin, masks · last: grain, vignette.
+
+## Points
+
+Tap the picture to place a point on something you care about, for example skin, sky or a white wall. Up to four, each with its own number and colour. **Hold a point to remove it.** A tap counts after a short moment, so a double tap still magnifies.
+
+The same number shows where that spot lies in every graph, and follows while you change settings and while a video plays:
+
+- **Scopes**: a ring at its level. Waveform and parade place it where it is from left to right; the histogram draws a line for red, green and blue.
+- **Curves**: an upright line and a ring on the curve, at the place that changes this colour (its brightness, channel, hue or saturation).
+- **Warper**: a ring at its hue and saturation.
+
+Curves and warper show the colour as it *enters* the open node, the scopes show the finished picture. A point stays at its place in the frame: it does not follow a moving thing. Points are kept with the clip and are removed when you crop or turn it.
 
 ## Scopes
 

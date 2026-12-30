@@ -1,6 +1,6 @@
 # Limitations, and what to work on next
 
-An honest list. If you want to help, start here. **State: version 0.6.**
+An honest list. If you want to help, start here. **State: version 0.7.**
 
 Difficulty: 🟢 a good first task · 🟡 needs some time · 🔴 hard · ⛔ can't be solved by an app
 
@@ -47,3 +47,4 @@ The app was only run on an Android 10 emulator without a real graphics chip, har
 |---|---|---|
 | HDR is shown as a normal picture | `Egl`: needs a 10-bit surface with an HDR dataspace | 🟡 |
 | RAW photos are shown with half their pixels, others with at most 4096, so sharpening and noise can't be judged at 100 % on larger ones | `Stage.STILL`, `RawPhoto.light` | 🟡 load the visible part in full size |
+- Points on the picture stay at their place in the frame; they do not follow a moving object.

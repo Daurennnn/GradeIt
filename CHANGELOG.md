@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7
+
+- **Points**: tap the picture to mark up to four spots, hold one to remove it. Each shows with its number on every scope, on the curves and on the warper, live while you grade and while a video plays
+
 ## 0.6
 
 - **Easier to hit**: buttons, tabs and choices are 48 dp high for the finger, menus and sliders are taller, too
