@@ -43,7 +43,7 @@ interface Desk {
     /** The next tap in the picture picks a colour. */ fun pick(hint: String, live: Boolean = false, f: (FloatArray, Float, Float) -> Unit)
     fun sample(node: Int, f: (Sample) -> Unit); fun setView(v: Int); val viewKind: Int; fun nowMs(): Long; fun addLut(); fun track(back: Boolean); fun addNode(j: Join); fun addMatte(); /** What a finger does in the tree. */ var hand: TreeView.Hand; /** Height of the panel, in pixels. */ val room: Int; fun nodeMenu(v: View, i: Int); fun openNode(i: Int); fun openTool(t: Tool);
     /** Starts the undo steps anew, after something that can't be undone. */ fun forget(); fun undoReset(label: String)
-    var hist: ((IntArray) -> Unit)?; var chan: Int; var winAt: Int; var page: Int
+    var hist: ((IntArray) -> Unit)?; /** Gets the colours of the chosen points, as the open node receives them. */ var spots: ((List<Mark>) -> Unit)?; var chan: Int; var winAt: Int; var page: Int
 }
 
 /** Builds the controls below the picture, one function per tool. */
@@ -119,13 +119,13 @@ class Panels(private val d: Desk) {
 
     // ---- curves
     /** Panel of the curves. */
-    private fun curves() { val n = d.node; val v = CurveView(c); val k = Cv.ALL[d.chan]; v.show(k, n.curves[k.ordinal]); v.onChange = { d.touch() }; v.onDone = { d.done() }; d.hist = { h -> v.hist = h }
+    private fun curves() { val n = d.node; val v = CurveView(c); val k = Cv.ALL[d.chan]; v.show(k, n.curves[k.ordinal]); v.onChange = { d.touch() }; v.onDone = { d.done() }; d.hist = { h -> v.hist = h }; d.spots = { m -> v.marks = m }
         row(*Cv.ALL.map { q -> button(listOf("Luma", "Red", "Green", "Blue", "Hue–hue", "Hue–sat", "Hue–lum", "Lum–sat", "Sat–sat", "Sat–lum")[q.ordinal] + if (n.curves[q.ordinal].isNotEmpty()) " •" else "", q == k) { d.chan = q.ordinal; d.again() } }.toTypedArray()); add(v, px(210f), 6f)
         val b = ArrayList<View>(); if (k.cyclic) b.add(button("⌖ Mark a colour") { d.pick("Tap a colour") { rgb, _, _ -> val h = FloatArray(3); Color.RGBToHSV((rgb[0].coerceIn(0f, 1f) * 255).toInt(), (rgb[1].coerceIn(0f, 1f) * 255).toInt(), (rgb[2].coerceIn(0f, 1f) * 255).toInt(), h); val l = n.curves[k.ordinal]; if (l.isEmpty()) for (i in 0..5) l.add(floatArrayOf(i / 6f, .5f)); val s = Spline(l, true); val x = h[0] / 360f; for (o in listOf(-.07f, 0f, .07f)) { val t = (x + o + 1) % 1; if (l.none { kotlin.math.abs(it[0] - t) < .03f }) l.add(floatArrayOf(t, s.at(t))) }; l.sortBy { it[0] }; d.touch(); d.done(); d.again() } })
         if (!k.flat) b.add(button("S-curve") { val l = n.curves[k.ordinal]; l.clear(); l.addAll(listOf(floatArrayOf(0f, 0f), floatArrayOf(.25f, .19f), floatArrayOf(.5f, .5f), floatArrayOf(.75f, .81f), floatArrayOf(1f, 1f))); d.touch(); d.done(); d.again() })
         b.add(button("Reset curve") { n.curves[k.ordinal].clear(); d.touch(); d.done(); d.again() }); b.add(button("Reset all") { n.curves.forEach { it.clear() }; d.touch(); d.done(); d.again() }); row(*b.toTypedArray()); slide(P.CLIP_LOW); slide(P.CLIP_HIGH) }
     /** Panel of the colour warper. */
-    private fun warper() { val v = WarpView(c); v.show(d.node.warp); v.onChange = { d.touch() }; v.onDone = { d.done() }; add(v, px(260f)); row(button("Reset") { d.node.warp.clear(); d.touch(); d.done(); d.again() })
+    private fun warper() { val v = WarpView(c); d.spots = { m -> v.marks = m }; v.show(d.node.warp); v.onChange = { d.touch() }; v.onDone = { d.done() }; add(v, px(260f)); row(button("Reset") { d.node.warp.clear(); d.touch(); d.done(); d.again() })
         d.sample(d.index) { s -> val h = FloatArray(3); val n = s.rgb.size / 3; val st = maxOf(1, n / 900); v.cloud = FloatArray(n / st * 2) { i -> val q = i / 2 * st * 3; Color.RGBToHSV((s.rgb[q].coerceIn(0f, 1f) * 255).toInt(), (s.rgb[q + 1].coerceIn(0f, 1f) * 255).toInt(), (s.rgb[q + 2].coerceIn(0f, 1f) * 255).toInt(), h); if (i % 2 == 0) h[0] / 360 else h[1] } } }
     /** Panel of the channel mixer. */
     private fun mixer() { val bw = d.node[P.MONO] > 0; row(button("Colour", !bw) { d.node[P.MONO] = 0f; d.touch(); d.done(); d.again() }, button("Black and white", bw) { d.node[P.MONO] = 1f; if (d.node[P.MIX_RR] == 1f && d.node[P.MIX_RG] == 0f) { d.node[P.MIX_RR] = .3f; d.node[P.MIX_RG] = .59f; d.node[P.MIX_RB] = .11f }; d.touch(); d.done(); d.again() }, button("Reset") { reset("Mixer", P.MIX_RR, P.MIX_KEEP) })

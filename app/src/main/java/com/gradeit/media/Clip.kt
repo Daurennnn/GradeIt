@@ -28,14 +28,19 @@ class Geo(var turn: Int = 0, var mirror: Boolean = false, var angle: Float = 0f,
 class Clip(val id: String, val uri: Uri, val name: String, val video: Boolean, val raw: Boolean, var w: Int, var h: Int, val us: Long, val fps: Float, val tenBit: Boolean, val audio: Boolean,
            val input: Input = Input(), var geo: Geo = Geo(), /** All versions of the grade; one is in use */ val versions: ArrayList<Grade> = arrayListOf(Grade()), var use: Int = 0,
            /** Part of the video that is exported, in µs; out 0 = the end */ var inUs: Long = 0, var outUs: Long = 0) {
+    /** Points chosen on the picture (x, y in 0..1 of the framed picture) whose colours the graphs show. */
+    val marks = ArrayList<FloatArray>()
+    /** The framing the points were placed with: they are dropped when it changes, as they would sit on other things. */
+    var markGeo = ""
     var grade: Grade get() = versions[use.coerceIn(0, versions.size - 1)]; set(g) { versions[use.coerceIn(0, versions.size - 1)] = g }
     val end: Long get() = if (outUs > 0) outUs else us
     /** As text for the file. */
     fun toJson() = JSONObject().put("id", id).put("u", uri.toString()).put("n", name).put("v", video).put("raw", raw).put("w", w).put("h", h).put("us", us).put("fps", fps.toDouble()).put("ten", tenBit).put("au", audio).put("in", input.toJson()).put("geo", geo.toJson())
         .put("vers", JSONArray().apply { versions.forEach { put(it.toJson()) } }).put("use", use).put("i", inUs).put("o", outUs)
+        .put("mk", JSONArray().apply { marks.forEach { put(JSONArray(listOf(it[0].toDouble(), it[1].toDouble()))) } }).put("mkg", markGeo)
     companion object {
         fun from(o: JSONObject): Clip { val vs = o.getJSONArray("vers"); return Clip(o.getString("id"), Uri.parse(o.getString("u")), o.optString("n"), o.optBoolean("v"), o.optBoolean("raw"), o.optInt("w"), o.optInt("h"), o.optLong("us"), o.f("fps", 30f), o.optBoolean("ten"), o.optBoolean("au"),
-            Input.from(o.optJSONObject("in") ?: JSONObject()), Geo.from(o.optJSONObject("geo")), ArrayList((0 until vs.length()).map { Grade.from(vs.getJSONObject(it)) }).apply { if (isEmpty()) add(Grade()) }, o.optInt("use"), o.optLong("i"), o.optLong("o")) }
+            Input.from(o.optJSONObject("in") ?: JSONObject()), Geo.from(o.optJSONObject("geo")), ArrayList((0 until vs.length()).map { Grade.from(vs.getJSONObject(it)) }).apply { if (isEmpty()) add(Grade()) }, o.optInt("use"), o.optLong("i"), o.optLong("o")).also { c -> o.optJSONArray("mk")?.let { a -> for (i in 0 until a.length()) a.optJSONArray(i)?.let { c.marks.add(floatArrayOf(it.optDouble(0, .5).toFloat(), it.optDouble(1, .5).toFloat())) } }; c.markGeo = o.optString("mkg") } }
         /** Looks at a picked file. Slow; throws with a readable reason. */
         fun open(ctx: Context, u: Uri): Clip {
             val name = Media.name(ctx, u) ?: "clip"; val mime = Media.mime(ctx, u); val id = java.util.UUID.randomUUID().toString().take(8)

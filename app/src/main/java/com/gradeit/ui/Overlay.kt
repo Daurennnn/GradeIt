@@ -28,6 +28,13 @@ class Overlay(ctx: Context) : View(ctx) {
     var shown: Win? = null
     var geo: Geo? = null; /** Shape for the crop, 0 = free */ var ratio = 0f; var split = .5f; var vertical = false; var hint: String? = null; set(v) { field = v; invalidate() }
     var onView: (() -> Unit)? = null; var onHold: ((Boolean) -> Unit)? = null; var onWin: (() -> Unit)? = null; var onDone: (() -> Unit)? = null; var onPick: ((Float, Float, Boolean) -> Unit)? = null; var onSplit: (() -> Unit)? = null; var onTap: (() -> Unit)? = null
+    /** Points chosen on the picture, x and y in 0..1. */
+    var marks: List<FloatArray> = emptyList(); set(v) { field = v; invalidate() }
+    /** A tap asks for a point here; a long press on point number [Int] asks to remove it. */
+    var onMark: ((Float, Float) -> Unit)? = null; var onUnmark: ((Int) -> Unit)? = null
+    private var waitX = 0f; private var waitY = 0f; private var waits = false; private var removed = false
+    /** A tap places its point only after a moment, so a double tap can still mean "magnify". */
+    private val place = Runnable { if (waits) { waits = false; onMark?.invoke(waitX, waitY) } }
     private val p = Paint(Paint.ANTI_ALIAS_FLAG); private val t = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; textSize = dp(12f); textAlign = Paint.Align.CENTER; setShadowLayer(4f, 0f, 0f, Color.BLACK) }
     /** Place on the screen of a point of the picture (0..1). */
     private fun sx(x: Float) = (x - view[0]) / view[2] * width; private fun sy(y: Float) = (y - view[1]) / view[3] * height; private fun ux(x: Float) = view[0] + x / width * view[2]; private fun uy(y: Float) = view[1] + y / height * view[3]
@@ -36,6 +43,7 @@ class Overlay(ctx: Context) : View(ctx) {
 
     override fun onDraw(c: Canvas) {
         when (mode) { Mode.WINDOW, Mode.DRAW -> { val w = (shown ?: win) ?: return; if (sub != 0) window(c, win!!) else window(c, w) }; Mode.CROP -> crop(c); Mode.PICK -> if (lx >= 0) { p.style = Paint.Style.STROKE; p.strokeWidth = dp(1.5f); p.color = Color.BLACK; c.drawCircle(lx, ly, dp(13f), p); p.color = Color.WHITE; c.drawCircle(lx, ly, dp(12f), p) }; else -> {} }
+        if (mode != Mode.CROP) marks.forEachIndexed { i, m -> val x = sx(m[0]); val y = sy(m[1]); if (x >= 0 && x <= width && y >= 0 && y <= height) Marks.ring(c, x, y, i, dp(7f)) }
         hint?.let { c.drawText(it, width / 2f, height - dp(10f), t) }
     }
     /** Draws a line with a dark edge, visible on any picture. */
@@ -57,14 +65,16 @@ class Overlay(ctx: Context) : View(ctx) {
 
     // ---------------- fingers ----------------
     private var sub = 0; private var lx = -1f; private var ly = -1f; private var dx = 0f; private var dy = 0f; private var two = false; private var dist = 0f; private var mx = 0f; private var my = 0f; private var moved = false; private var held = false; private val taps = Taps()
-    private val hold = Runnable { if (!moved && !two && (mode == Mode.VIEW || mode == Mode.SPLIT || mode == Mode.WINDOW && sub == 0)) { held = true; buzz(HapticFeedbackConstants.LONG_PRESS); onHold?.invoke(true) } }
+    /** The point under the finger, -1 = none. */
+    private fun markAt(x: Float, y: Float) = marks.indices.filter { hypot(sx(marks[it][0]) - x, sy(marks[it][1]) - y) < dp(24f) }.minByOrNull { hypot(sx(marks[it][0]) - x, sy(marks[it][1]) - y) } ?: -1
+    private val hold = Runnable { if (!moved && !two && (mode == Mode.VIEW || mode == Mode.SPLIT || mode == Mode.WINDOW && sub == 0)) { val i = markAt(dx, dy); buzz(HapticFeedbackConstants.LONG_PRESS); if (i >= 0) { removed = true; onUnmark?.invoke(i) } else { held = true; onHold?.invoke(true) } } }
     override fun onTouchEvent(e: MotionEvent): Boolean {
         if (e.pointerCount >= 2) { removeCallbacks(hold); val a = hypot(e.getX(0) - e.getX(1), e.getY(0) - e.getY(1)); val x = (e.getX(0) + e.getX(1)) / 2; val y = (e.getY(0) + e.getY(1)) / 2
             if (!two || e.actionMasked == MotionEvent.ACTION_POINTER_DOWN) { two = true; dist = a; mx = x; my = y; if (sub != 0) { sub = 0; onDone?.invoke() } } else if (e.actionMasked == MotionEvent.ACTION_MOVE) { val k = (dist / max(1f, a)); val w = (view[2] * k).coerceIn(.05f, 1f); val f = w / view[2]; val px = ux(x); val py = uy(y); val nx = px - (px - view[0]) * f - (x - mx) / width * w; val ny = py - (py - view[1]) * f - (y - my) / height * w; view = floatArrayOf(nx.coerceIn(0f, 1 - w), ny.coerceIn(0f, 1 - w), w, w); dist = a; mx = x; my = y; onView?.invoke() }; return true }
         when (e.actionMasked) {
-            MotionEvent.ACTION_DOWN -> { two = false; moved = false; held = false; dx = e.x; dy = e.y; lx = e.x; ly = e.y; sub = grab(e.x, e.y); postDelayed(hold, 380); if (mode == Mode.PICK) { removeCallbacks(hold); onPick?.invoke(ux(e.x), uy(e.y), false) }; parent.requestDisallowInterceptTouchEvent(true); invalidate() }
+            MotionEvent.ACTION_DOWN -> { two = false; moved = false; held = false; removed = false; dx = e.x; dy = e.y; lx = e.x; ly = e.y; sub = grab(e.x, e.y); postDelayed(hold, 380); if (mode == Mode.PICK) { removeCallbacks(hold); onPick?.invoke(ux(e.x), uy(e.y), false) }; parent.requestDisallowInterceptTouchEvent(true); invalidate() }
             MotionEvent.ACTION_MOVE -> { if (two) return true; if (!moved && hypot(e.x - dx, e.y - dy) > dp(6f)) { moved = true; removeCallbacks(hold); lx = e.x; ly = e.y }; if (moved && !held) { drag(e.x, e.y); lx = e.x; ly = e.y; invalidate() } }
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { removeCallbacks(hold); if (held) onHold?.invoke(false) else if (mode == Mode.PICK && !two) onPick?.invoke(ux(e.x), uy(e.y), true) else if (moved && !two) onDone?.invoke() else if (!two && e.actionMasked == MotionEvent.ACTION_UP) tap(e); sub = 0; two = false; held = false; if (mode == Mode.PICK) { lx = -1f }; invalidate() }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { removeCallbacks(hold); if (held) onHold?.invoke(false) else if (mode == Mode.PICK && !two) onPick?.invoke(ux(e.x), uy(e.y), true) else if (moved && !two) onDone?.invoke() else if (!removed && !two && e.actionMasked == MotionEvent.ACTION_UP) tap(e); sub = 0; two = false; held = false; if (mode == Mode.PICK) { lx = -1f }; invalidate() }
         }
         return true
     }
@@ -72,7 +82,7 @@ class Overlay(ctx: Context) : View(ctx) {
     private fun tap(e: MotionEvent) { val w = win; val twice = taps.up(e, dp(30f))
         if (mode == Mode.DRAW && w != null) { w.pts.add(floatArrayOf((ux(e.x) - w.x) * width / height * view[3] / view[2], uy(e.y) - w.y)); onWin?.invoke(); onDone?.invoke() }
         else if (mode == Mode.WINDOW && w != null && w.shape >= Shape.POLYGON && twice && w.pts.size > 3) { val i = handles(w).indices.minByOrNull { hypot(handles(w)[it].x - e.x, handles(w)[it].y - e.y) } ?: return; w.pts.removeAt(i); onWin?.invoke(); onDone?.invoke() }
-        else if (twice) { view = if (view[2] < 1f) floatArrayOf(0f, 0f, 1f, 1f) else { val x = ux(e.x); val y = uy(e.y); val k = .35f; floatArrayOf((x - k / 2).coerceIn(0f, 1 - k), (y - k / 2).coerceIn(0f, 1 - k), k, k) }; onView?.invoke() } else onTap?.invoke() }
+        else if (twice) { waits = false; removeCallbacks(place); view = if (view[2] < 1f) floatArrayOf(0f, 0f, 1f, 1f) else { val x = ux(e.x); val y = uy(e.y); val k = .35f; floatArrayOf((x - k / 2).coerceIn(0f, 1 - k), (y - k / 2).coerceIn(0f, 1 - k), k, k) }; onView?.invoke() } else if (mode == Mode.VIEW || mode == Mode.SPLIT) { removeCallbacks(place); place.run(); waitX = ux(e.x); waitY = uy(e.y); waits = true; postDelayed(place, 330) } else onTap?.invoke() }
     /** What lies under the finger: 0 nothing, 1 the whole thing, 10 + n = handle n, 2.. = crop edges. */
     private fun grab(x: Float, y: Float): Int = when (mode) {
         Mode.WINDOW -> { val w = win; if (w == null) 0 else { val h = handles(shown ?: w); val i = h.indices.minByOrNull { hypot(h[it].x - x, h[it].y - y) }; if (i != null && hypot(h[i].x - x, h[i].y - y) < dp(24f)) 10 + i else { val r = if (w.shape >= Shape.POLYGON) (w.pts.maxOfOrNull { hypot(it[0], it[1]) } ?: 0f) else max(w.w, w.h); if (w.shape == Shape.GRADIENT || hypot(sx(w.x) - x, sy(w.y) - y) < max(dp(30f), r * unit)) 1 else 0 } } }

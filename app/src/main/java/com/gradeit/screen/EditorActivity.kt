@@ -25,7 +25,7 @@ class EditorActivity : Activity(), Stage.Listener, Desk {
     override val act: Activity get() = this
     override lateinit var clip: Clip; override var index = 0; /** The open node. Mixers and mattes can't be opened; then the nearest ordinary node is. */
     override val node: Node get() { val l = clip.grade.nodes; val i = index.coerceIn(0, l.size - 1); index = if (l[i].kind == Kind.NODE) i else l.indices.filter { l[it].kind == Kind.NODE }.minByOrNull { kotlin.math.abs(it - i) } ?: 0; return l[index] }
-    override lateinit var stage: Stage; override lateinit var over: Overlay; override var hist: ((IntArray) -> Unit)? = null; override var chan = 0; override var winAt = 0; override var page = 0; override var viewKind = 0
+    override lateinit var stage: Stage; override lateinit var over: Overlay; override var hist: ((IntArray) -> Unit)? = null; override var spots: ((List<Mark>) -> Unit)? = null; /** The last small copy of the picture. */ @Volatile private var small: Triple<IntArray, Int, Int>? = null; override var chan = 0; override var winAt = 0; override var page = 0; override var viewKind = 0
     private lateinit var prefs: Prefs; private lateinit var tex: TextureView; private lateinit var box: FrameLayout; private lateinit var scope: ScopeView; private lateinit var nodes: LinearLayout; private lateinit var tabs: LinearLayout; private lateinit var groups: LinearLayout; private var strip: View? = null; private lateinit var body: FrameLayout; private lateinit var title: TextView; private lateinit var info: TextView
     private var time: TimeLine? = null; private var clock: TextView? = null; private var playBtn: TextView? = null; private lateinit var undoBtn: TextView; private lateinit var redoBtn: TextView
     private var tool = Tool.WHEELS; private val panels by lazy { Panels(this) }; private var pw = 16; private var ph = 9; private var posMs = 0L; private var split = 0; private var picking: ((FloatArray, Float, Float) -> Unit)? = null; private var ready = false
@@ -91,6 +91,7 @@ class EditorActivity : Activity(), Stage.Listener, Desk {
 
     /** Connects gestures on the picture with what they do. */
     private fun wire() { over.onView = { push() }; over.onHold = { on -> hold = on; push() }; over.onDone = { done() }; over.onWin = { touch(); if (tool == Tool.CROP) Unit }; over.onSplit = { push() }
+        over.onMark = { x, y -> addMark(x, y) }; over.onUnmark = { i -> if (i in clip.marks.indices) { clip.marks.removeAt(i); marked() } }
         over.onPick = { x, y, end -> stage.pick(x, y, index) { rgb -> if (end) { val f = picking; endPick(); f?.invoke(rgb, x, y) } } } }
     private var hold = false
     /** How the picture is shown now: view, comparison, magnified part. */
@@ -112,10 +113,28 @@ class EditorActivity : Activity(), Stage.Listener, Desk {
     /** Writes the grade a moment after the last change, so nothing is lost if Android ends the app. */
     private val saver = Runnable { Thread { runCatching { Library.save(this) } }.start() }
     override fun touch() { push(); if (clip.video) refreshKeys() }
-    override fun done() { box.removeCallbacks(saver); box.postDelayed(saver, 1200); remember(); fillNodes(); if (tool == Tool.CROP) fit(); refreshKeys() }
-    override fun again() { hist = null; over.mode = if (split > 0) Overlay.Mode.SPLIT else Overlay.Mode.VIEW; over.vertical = split == 2; over.hint = null; over.win = null; val s = (body.getChildAt(0) as? ScrollView)?.scrollY ?: 0; val same = body.tag == tool; val across = rows().map { it.scrollX }; body.removeAllViews(); body.addView(panels.build(tool)); body.tag = tool
+    override fun done() { box.removeCallbacks(saver); box.postDelayed(saver, 1200); remember(); fillNodes(); if (tool == Tool.CROP) fit(); refreshKeys(); showMarks() }
+    override fun again() { hist = null; spots = null; over.mode = if (split > 0) Overlay.Mode.SPLIT else Overlay.Mode.VIEW; over.vertical = split == 2; over.hint = null; over.win = null; val s = (body.getChildAt(0) as? ScrollView)?.scrollY ?: 0; val same = body.tag == tool; val across = rows().map { it.scrollX }; body.removeAllViews(); body.addView(panels.build(tool)); body.tag = tool
         if (same) { (body.getChildAt(0) as? ScrollView)?.let { v -> v.post { v.scrollTo(0, s) } }; rows().forEachIndexed { i, v -> val x = across.getOrElse(i) { 0 }; if (x > 0) v.post { v.scrollTo(x, 0) } } }
-        fit(); push(); track() }
+        fit(); push(); track(); showMarks() }
+    /** A new point on the picture. */
+    private fun addMark(x: Float, y: Float) {
+        if (x !in 0f..1f || y !in 0f..1f) return
+        if (clip.marks.size >= Marks.MAX) { pill("${Marks.MAX} points at most. Hold one to remove it"); return }
+        clip.marks.add(floatArrayOf(x, y)); clip.markGeo = clip.geo.toJson().toString(); if (clip.marks.size == 1) pill("Point added. Hold it to remove it"); marked()
+    }
+    /** The points changed: show and keep them. */
+    private fun marked() { showMarks(); box.removeCallbacks(saver); box.postDelayed(saver, 1200) }
+    /** Gives the picture and the graphs the chosen points with their present colours. */
+    private fun showMarks() {
+        if (!::over.isInitialized || !::scope.isInitialized) return
+        if (clip.marks.isNotEmpty() && clip.markGeo != clip.geo.toJson().toString() && tool != Tool.CROP) clip.marks.clear()
+        over.marks = clip.marks.toList()
+        val at = if (tool == Tool.CROP) emptyList() else clip.marks.toList(); val s = small
+        scope.marksX = at.map { it[0] }; scope.marks = if (s == null) emptyList() else at.mapIndexed { i, m -> Marks.read(i, m, s.first, s.second, s.third) }
+        val graph = spots ?: return
+        if (at.isEmpty()) graph(emptyList()) else stage.sample(index) { n -> if (spots === graph) graph(at.mapIndexed { i, m -> Marks.read(i, m, n) }) }
+    }
     /** Rows of buttons in the panel that can be scrolled sideways. */
     private fun rows(): List<HorizontalScrollView> = ((body.getChildAt(0) as? ScrollView)?.getChildAt(0) as? LinearLayout)?.let { l -> (0 until l.childCount).mapNotNull { l.getChildAt(it) as? HorizontalScrollView } } ?: emptyList()
     override fun pick(hint: String, live: Boolean, f: (FloatArray, Float, Float) -> Unit) { picking = f; over.mode = Overlay.Mode.PICK; over.hint = hint; sign() }
@@ -255,7 +274,7 @@ class EditorActivity : Activity(), Stage.Listener, Desk {
 
     // ---------------- Stage.Listener ----------------
 
-    override fun onScope(px: IntArray, w: Int, h: Int) { if (::scope.isInitialized && (prefs.scopesOn || hist != null)) scope.feed(px, w, h) }
+    override fun onScope(px: IntArray, w: Int, h: Int) { small = Triple(px, w, h); if (::clip.isInitialized && clip.marks.isNotEmpty()) runOnUiThread { if (!isDestroyed) showMarks() }; if (::scope.isInitialized && (prefs.scopesOn || hist != null)) scope.feed(px, w, h) }
     override fun onReady(w: Int, h: Int) { ready = true; tell(); info.text = facts(); fit(); if (clip.video && clip.input.source == Source.SDR && !clip.grade.touched) box.postDelayed({ if (!isDestroyed) stage.sample(0) { if (Auto.looksLog(it) && clip.input.source == Source.SDR) pill("This clip looks like log. Open Input and choose what it was recorded as", true) } }, 900) }
     /** Size, frame rate and kind of the clip in one line. */
     private fun facts() = "${clip.w} × ${clip.h}" + (if (clip.video) String.format(Locale.US, " · %.4g fps", clip.fps) + (if (clip.tenBit) " · 10 bit" else "") else if (clip.raw) " · RAW" else "") + (if (clip.video && prefs.useProxy && Proxy.uri(this, clip) != null) " · proxy" else "")
@@ -270,5 +289,5 @@ class EditorActivity : Activity(), Stage.Listener, Desk {
     override fun onSpeed(ms: Float, w: Int, h: Int) { val n = System.currentTimeMillis(); if (stage.playing && n - lastInfo > 500) { lastInfo = n; info.text = facts() + String.format(Locale.US, " · preview %d × %d, %.0f ms", w, h, ms) } }
 
     companion object { var held: Node? = null; var heldGrade: Grade? = null
-        const val HELP = "1. Input: say what the clip was recorded as. Log clips turn normal, everything else can stay.\n2. Wheels: Auto, or set black (Lift), white (Gain) and the middle (Gamma) with the scopes in view.\n3. Add nodes with +. One task per node: first the correction, then the look, then details like a sky or a face.\n4. Export.\n\nHold the picture to see it before the grade. Tap a tool a second time for its explanation. Everything can be undone, and your files are never changed." }
+        const val HELP = "1. Input: say what the clip was recorded as. Log clips turn normal, everything else can stay.\n2. Wheels: Auto, or set black (Lift), white (Gain) and the middle (Gamma) with the scopes in view.\n3. Add nodes with +. One task per node: first the correction, then the look, then details like a sky or a face.\n4. Export.\n\nHold the picture to see it before the grade. Tap the picture to mark a spot and see it in the scopes and curves; hold the point to remove it. Tap a tool a second time for its explanation. Everything can be undone, and your files are never changed." }
 }

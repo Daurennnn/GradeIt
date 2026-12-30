@@ -94,6 +94,11 @@ class Wheel(ctx: Context, private val title: String, /** Colour as blue and red 
  * the others as a diagonal. The picture's histogram lies behind the tone curves, the colours behind the hue curves.
  */
 class CurveView(ctx: Context) : View(ctx) {
+    /** The chosen points of the picture, with their colours as this node receives them. */
+    var marks: List<Mark> = emptyList(); set(v) { field = v; invalidate() }
+    /** Where a colour lies along the bottom of the present curve. */
+    private fun along(q: Mark): Float { val luma = .2126f * q.r + .7152f * q.g + .0722f * q.b; return when (kind) { Cv.Y, Cv.LUM_SAT -> luma; Cv.R -> q.r; Cv.G -> q.g; Cv.B -> q.b
+        else -> { val hsv = FloatArray(3); Color.RGBToHSV((q.r * 255).toInt(), (q.g * 255).toInt(), (q.b * 255).toInt(), hsv); if (kind == Cv.SAT_SAT || kind == Cv.SAT_LUM) hsv[1] else hsv[0] / 360f } } }
     var kind = Cv.Y; var pts: ArrayList<FloatArray> = ArrayList(); var hist: IntArray? = null; set(v) { field = v; if (!kind.flat) invalidate() }
     var onChange: (() -> Unit)? = null; var onDone: (() -> Unit)? = null
     private val p = Paint(Paint.ANTI_ALIAS_FLAG); private var at = -1; private val taps = Taps(); private var moved = false; private var dx = 0f; private var dy = 0f; private var fresh = false
@@ -109,7 +114,9 @@ class CurveView(ctx: Context) : View(ctx) {
         hist?.let { h -> if (!kind.flat) { val n = h.size / 3; val k = when (kind) { Cv.G -> 1; Cv.B -> 2; else -> 0 }; val g = (0 until n).map { i -> if (kind == Cv.Y) (h[i] + h[n + i] + h[2 * n + i]) / 3 else h[k * n + i] }; val t = max(1, g.drop(1).dropLast(1).maxOrNull() ?: 1).toFloat(); p.color = Theme.alpha(colour(), 40); for (i in 0 until n) { val y = min(1f, Math.sqrt((g[i] / t).toDouble()).toFloat()) * .85f; c.drawRect(sx(i / n.toFloat()), sy(y), sx((i + 1f) / n), sy(0f), p) } } }
         p.color = 0x28FFFFFF; p.strokeWidth = 1f; for (i in 1..3) { c.drawLine(sx(i / 4f), m, sx(i / 4f), height - m, p); c.drawLine(m, sy(i / 4f), width - m, sy(i / 4f), p) }
         val s = if (pts.isEmpty()) null else Spline(pts, kind.cyclic); val path = Path(); val n = 120; for (i in 0..n) { val x = i / n.toFloat(); val y = (s?.at(x) ?: if (kind.flat) .5f else x).coerceIn(0f, 1f); if (i == 0) path.moveTo(sx(x), sy(y)) else path.lineTo(sx(x), sy(y)) }
-        p.style = Paint.Style.STROKE; p.strokeWidth = dp(2f); p.color = colour(); c.drawPath(path, p); p.style = Paint.Style.FILL; pts.forEachIndexed { i, q -> p.color = if (i == at) Theme.accent else Color.WHITE; c.drawCircle(sx(q[0]), sy(q[1]), dp(if (i == at) 7f else 5f), p); p.color = 0xFF161616.toInt(); c.drawCircle(sx(q[0]), sy(q[1]), dp(2.2f), p) }
+        p.style = Paint.Style.STROKE; p.strokeWidth = dp(2f); p.color = colour(); c.drawPath(path, p)
+        for (q in marks) { val x = along(q).coerceIn(0f, 1f); val y = (s?.at(x) ?: if (kind.flat) .5f else x).coerceIn(0f, 1f); p.style = Paint.Style.STROKE; p.strokeWidth = dp(1f); p.color = Theme.alpha(Marks.COLOURS[q.n % Marks.MAX], 150); c.drawLine(sx(x), m, sx(x), height - m, p); Marks.ring(c, sx(x), sy(y), q.n, dp(5f)) }
+        p.style = Paint.Style.FILL; pts.forEachIndexed { i, q -> p.color = if (i == at) Theme.accent else Color.WHITE; c.drawCircle(sx(q[0]), sy(q[1]), dp(if (i == at) 7f else 5f), p); p.color = 0xFF161616.toInt(); c.drawCircle(sx(q[0]), sy(q[1]), dp(2.2f), p) }
     }
     /** A tone curve needs its ends before the first own point. */
     private fun ends() { if (pts.isEmpty() && !kind.flat) { pts.add(floatArrayOf(0f, 0f)); pts.add(floatArrayOf(1f, 1f)) } else if (pts.isEmpty() && !kind.cyclic) { pts.add(floatArrayOf(0f, .5f)); pts.add(floatArrayOf(1f, .5f)) } else if (pts.isEmpty()) for (i in 0..5) pts.add(floatArrayOf(i / 6f, .5f)) }
@@ -132,7 +139,9 @@ class CurveView(ctx: Context) : View(ctx) {
  * towards the finger; colours further away follow less.
  */
 class WarpView(ctx: Context) : View(ctx) {
-    var warp: ArrayList<FloatArray> = ArrayList(); var onChange: (() -> Unit)? = null; var onDone: (() -> Unit)? = null; /** Colours of the picture, as hue and saturation */ var cloud: FloatArray? = null; set(v) { field = v; invalidate() }
+    var warp: ArrayList<FloatArray> = ArrayList(); var onChange: (() -> Unit)? = null; var onDone: (() -> Unit)? = null; /** The chosen points of the picture. */
+    var marks: List<Mark> = emptyList(); set(v) { field = v; invalidate() }
+    /** Colours of the picture, as hue and saturation */ var cloud: FloatArray? = null; set(v) { field = v; invalidate() }
     private val p = Paint(Paint.ANTI_ALIAS_FLAG); private var disc: Bitmap? = null; private var r = 0f; private var cx = 0f; private var cy = 0f; private var at: FloatArray? = null; private var lx = 0f; private var ly = 0f; private val taps = Taps(); private var moved = false
     private val handles = (0 until 12).flatMap { h -> listOf(.4f, .8f).map { floatArrayOf(h / 12f, it) } }
     /** Shows the handles of a node. */
@@ -146,6 +155,7 @@ class WarpView(ctx: Context) : View(ctx) {
         disc?.let { c.drawBitmap(it, null, RectF(cx - r, cy - r, cx + r, cy + r), p.apply { color = Color.WHITE; isFilterBitmap = true }) }; cloud?.let { q -> p.color = 0x50FFFFFF; var i = 0; while (i + 1 < q.size) { val z = pos(q[i], q[i + 1]); c.drawCircle(z.x, z.y, dp(.9f), p); i += 2 } }
         p.strokeWidth = dp(1f); p.color = 0x70FFFFFF; for (k in 0 until 12) { val a = moved(k / 12f, .4f); val b = moved(k / 12f, .8f); val a2 = moved((k + 1) % 12 / 12f, .4f); val b2 = moved((k + 1) % 12 / 12f, .8f); c.drawLine(cx, cy, a.x, a.y, p); c.drawLine(a.x, a.y, b.x, b.y, p); c.drawLine(a.x, a.y, a2.x, a2.y, p); c.drawLine(b.x, b.y, b2.x, b2.y, p) }
         for (h in handles) { val z = moved(h[0], h[1]); val on = warp.any { it[0] == h[0] && it[1] == h[1] }; p.color = 0xFF101010.toInt(); c.drawCircle(z.x, z.y, dp(5.5f), p); p.color = if (h === at || on) Theme.accent else Color.WHITE; c.drawCircle(z.x, z.y, dp(4f), p) }
+        for (q in marks) { val hsv = FloatArray(3); Color.RGBToHSV((q.r * 255).toInt(), (q.g * 255).toInt(), (q.b * 255).toInt(), hsv); val z = pos(hsv[0] / 360f, hsv[1]); Marks.ring(c, z.x, z.y, q.n, dp(5f)) }
     }
     override fun onTouchEvent(e: MotionEvent): Boolean {
         when (e.actionMasked) {

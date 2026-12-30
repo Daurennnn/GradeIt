@@ -29,6 +29,10 @@ class ScopeView(ctx: Context) : View(ctx) {
     /** Area of scope number [i]. */
     private fun box(i: Int): RectF { val g = dp(3f); val n = kinds.size; val cols = if (height > width * 1.1f && n > 1) 1 else if (n == 4 && height > width * .5f) 2 else n; val rows = (n + cols - 1) / cols; val w = (width - plus - g * (cols + 1)) / cols; val h = (height - g * (rows + 1)) / rows; val x = g + (i % cols) * (w + g); val y = g + (i / cols) * (h + g); return RectF(x, y, x + w, y + h) }
 
+    /** The chosen points with their colours in the present picture. */
+    var marks: List<Mark> = emptyList(); set(v) { field = v; invalidate() }
+    /** Their places across the picture (0..1), for the waveforms. */
+    var marksX: List<Float> = emptyList()
     /** Takes a new small copy of the picture. */
     fun feed(px: IntArray, w: Int, h: Int) { last = Triple(px, w, h); again() }
     /** Counts again on the background thread; skips pictures while it is still busy. */
@@ -41,12 +45,27 @@ class ScopeView(ctx: Context) : View(ctx) {
     override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) { post { again() } }
     override fun onDetachedFromWindow() { super.onDetachedFromWindow(); work.shutdown() }
 
-    override fun onDraw(c: Canvas) { for ((i, k) in kinds.withIndex()) { val b = box(i); p.style = Paint.Style.FILL; p.color = 0xFF0C0C0C.toInt(); c.drawRect(b, p); c.save(); c.clipRect(b); pics[i]?.let { p.color = Color.WHITE; p.isFilterBitmap = true; c.drawBitmap(it, null, b, p) }; scale(c, k, b); c.restore(); c.drawText(k.label + if (k == Scope.VECTOR && zoom) " 2×" else "", b.left + dp(if (k == Scope.HISTOGRAM) 24f else 4f), b.top + dp(10f), t); if (k == Scope.HISTOGRAM) for (d in listOf(true, false)) corner(c, b, d) }
+    override fun onDraw(c: Canvas) { for ((i, k) in kinds.withIndex()) { val b = box(i); p.style = Paint.Style.FILL; p.color = 0xFF0C0C0C.toInt(); c.drawRect(b, p); c.save(); c.clipRect(b); pics[i]?.let { p.color = Color.WHITE; p.isFilterBitmap = true; c.drawBitmap(it, null, b, p) }; scale(c, k, b); points(c, k, b, marksX); c.restore(); c.drawText(k.label + if (k == Scope.VECTOR && zoom) " 2×" else "", b.left + dp(if (k == Scope.HISTOGRAM) 24f else 4f), b.top + dp(10f), t); if (k == Scope.HISTOGRAM) for (d in listOf(true, false)) corner(c, b, d) }
         if (plus > 0) { val x = width - plus / 2; val y = height / 2f; val s = dp(6f); p.style = Paint.Style.STROKE; p.strokeWidth = dp(1.8f); p.color = Theme.accent; c.drawLine(x - s, y, x + s, y, p); c.drawLine(x, y - s, x, y + s, p) } }
     /** Triangle for clipping in a corner of the histogram: filled when something is clipped, framed while the picture shows where. */
     private fun corner(c: Canvas, b: RectF, dark: Boolean) { val x = if (dark) b.left + dp(12f) else b.right - dp(12f); val y = b.top + dp(12f); val s = dp(5f); val on = warn == 4 || warn == (if (dark) 5 else 6); val col = if (dark) 0xFF4F86FF.toInt() else 0xFFFF4A40.toInt()
         val q = Path(); q.moveTo(x, y - s); q.lineTo(x + s * 1.1f, y + s * .8f); q.lineTo(x - s * 1.1f, y + s * .8f); q.close(); if (on) { p.style = Paint.Style.FILL; p.color = 0x40FFFFFF; c.drawRect(x - dp(9f), y - dp(9f), x + dp(9f), y + dp(9f), p); p.style = Paint.Style.STROKE; p.strokeWidth = dp(1.2f); p.color = Color.WHITE; c.drawRect(x - dp(9f), y - dp(9f), x + dp(9f), y + dp(9f), p) }
         val full = lost[if (dark) 0 else 1]; p.style = if (full) Paint.Style.FILL else Paint.Style.STROKE; p.strokeWidth = dp(1.2f); p.color = if (full) col else 0xFF8A8A8A.toInt(); c.drawPath(q, p) }
+    /** Where the chosen points lie on scope [k] in [b]. */
+    private fun points(c: Canvas, k: Scope, b: RectF, pointsX: List<Float>) {
+        val rad = dp(3.5f); fun up(v: Float) = b.bottom - b.height() * v.coerceIn(0f, 1f)
+        fun across(v: Float) = b.left + b.width() * v.coerceIn(0f, 1f)
+        marks.forEachIndexed { j, m -> val x = pointsX.getOrElse(j) { .5f }; val luma = .2126f * m.r + .7152f * m.g + .0722f * m.b
+            when (k) {
+                Scope.WAVE -> Marks.ring(c, across(x), up(luma), m.n, rad)
+                Scope.WAVE_RGB -> for (v in floatArrayOf(m.r, m.g, m.b)) Marks.ring(c, across(x), up(v), m.n, rad)
+                Scope.PARADE, Scope.PARADE_YCC -> { val v = if (k == Scope.PARADE) floatArrayOf(m.r, m.g, m.b) else floatArrayOf(luma, .5f + (m.b - luma) / 1.8556f, .5f + (m.r - luma) / 1.5748f); for (i in 0..2) Marks.ring(c, across((i + x) / 3), up(v[i]), m.n, rad) }
+                Scope.VECTOR -> { val s = min(b.width(), b.height()) * .5f * .9f * (if (zoom) 2 else 1); Marks.ring(c, b.centerX() + (m.b - luma) / 1.8556f * 2 * s, b.centerY() - (m.r - luma) / 1.5748f * 2 * s, m.n, rad) }
+                Scope.HISTOGRAM -> for ((i, v) in floatArrayOf(m.r, m.g, m.b).withIndex()) { val at = across(v); p.style = Paint.Style.STROKE; p.strokeWidth = dp(1f); p.color = intArrayOf(0xFFFF6B6B.toInt(), 0xFF6BE07A.toInt(), 0xFF6F9BFF.toInt())[i]; c.drawLine(at, b.top + dp(14f), at, b.bottom, p); Marks.ring(c, at, b.top + dp(18f) + i * dp(10f), m.n, rad) }
+                Scope.CIE -> { val lr = Curve.G24.decode(m.r.toDouble()); val lg = Curve.G24.decode(m.g.toDouble()); val lb = Curve.G24.decode(m.b.toDouble()); val t = Gamut.REC709.toXyz; val xyz = DoubleArray(3) { i -> t[3 * i] * lr + t[3 * i + 1] * lg + t[3 * i + 2] * lb }; val s = xyz[0] + xyz[1] + xyz[2]
+                    if (s > 1e-5) { val (i, q) = ScopeMath.cie(xyz[0] / s, xyz[1] / s, 1000, (1000 * b.height() / b.width()).toInt()); Marks.ring(c, b.left + i / 1000f * b.width(), b.top + q / 1000f * b.width(), m.n, rad) } }
+            } }
+    }
     /** Lines and marks. */
     private fun scale(c: Canvas, k: Scope, b: RectF) { p.style = Paint.Style.STROKE; p.strokeWidth = 1f; p.color = 0x38FFFFFF
         when (k) {
