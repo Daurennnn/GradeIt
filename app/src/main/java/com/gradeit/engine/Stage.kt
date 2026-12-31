@@ -114,7 +114,7 @@ class Stage(private val ctx: Context, private val l: Listener) {
     // ---------------- drawing ----------------
 
     /** Size the nodes work at: as large as the preview needs, times the chosen quality. */
-    private fun workSize(w: Int, h: Int): Pair<Int, Int> { val q = if (quality == 0) auto else quality; val zoom = 1 / min(look.crop[2], look.crop[3]); val need = max(winW, winH) * zoom / q; val k = min(1f, min(need, STILL.toFloat()) / max(w, h)); return max(2, (w * k).roundToInt()) to max(2, (h * k).roundToInt()) }
+    private fun workSize(w: Int, h: Int): Pair<Int, Int> { val q = if (quality == 0) auto else quality; val need = max(winW / look.crop[2], winH / look.crop[3]) / q; val k = min(1f, min(need, STILL.toFloat()) / max(w, h)); return max(2, (w * k).roundToInt()) to max(2, (h * k).roundToInt()) }
 
     /** The present picture with its turning and cropping. */
     private fun source(): Frame? { val c = clip ?: return null; if (!hasFrame) return null; val (w, h) = geo.size(srcW, srcH); val m = geo.matrix(srcW, srcH)
