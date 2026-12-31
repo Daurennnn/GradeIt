@@ -56,7 +56,7 @@ class ExportService : Service() {
         val listeners = java.util.concurrent.CopyOnWriteArrayList<() -> Unit>(); private val main = Handler(Looper.getMainLooper())
         fun tell() { main.post { listeners.forEach { it() } } }
         /** Adds work. The clip is copied, so later changes don't touch a waiting export. */
-        fun add(ctx: Context, l: List<Clip>, s: Spec, proxy: Boolean = false) { synchronized(jobs) { jobs.removeAll(jobs.filter { it.state >= 2 }.toSet()); for (c in l) if (!proxy || jobs.none { it.proxy && it.clip.id == c.id && it.state < 2 }) jobs.add(Job(Clip.from(c.toJson()), s, proxy)) }; ctx.startForegroundService(Intent(ctx, ExportService::class.java)); tell() }
+        fun add(ctx: Context, l: List<Clip>, s: Spec, proxy: Boolean = false) { synchronized(jobs) { jobs.removeAll(jobs.filter { it.state >= 2 }.toSet()); if (s.resolve && !proxy) { s.group = l.map { Clip.from(it.toJson()) }; jobs.add(Job(s.group.first(), s, false)) } else for (c in l) if (!proxy || jobs.none { it.proxy && it.clip.id == c.id && it.state < 2 }) jobs.add(Job(Clip.from(c.toJson()), s, proxy)) }; ctx.startForegroundService(Intent(ctx, ExportService::class.java)); tell() }
         val busy get() = jobs.any { it.state < 2 }
     }
 }

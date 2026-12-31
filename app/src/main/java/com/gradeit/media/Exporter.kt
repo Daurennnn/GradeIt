@@ -32,7 +32,8 @@ enum class PFormat(val label: String, val ext: String, val mime: String) { JPG("
 
 /** Everything the export window decides. 0 = as the original or automatic. */
 class Spec(var codec: VCodec = VCodec.H264, /** Shorter side in pixels */ var short: Int = 0, var fps: Float = 0f, /** Mbit/s */ var mbit: Float = 0f, var quality: Int = 1, var keySec: Float = 1f, var sound: Boolean = true, var trim: Boolean = true,
-           var photo: PFormat = PFormat.JPG, var jpeg: Int = 95, /** Longer side */ var long: Int = 0, var lut: Boolean = false, var frame: Boolean = false, var suffix: String = "_graded", var keepDate: Boolean = true, var hdr: Boolean = false)
+           var photo: PFormat = PFormat.JPG, var jpeg: Int = 95, /** Longer side */ var long: Int = 0, var lut: Boolean = false, var frame: Boolean = false, var suffix: String = "_graded", var keepDate: Boolean = true, var hdr: Boolean = false,
+           /** A DaVinci Resolve package of all the clips in [group] instead of finished files */ var resolve: Boolean = false, var group: List<Clip> = emptyList())
 
 /** Stops a running export. */
 class Cancel { @Volatile var on = false; class Stopped : RuntimeException("stopped") ; fun check() { if (on) throw Stopped() } }
@@ -55,6 +56,7 @@ object Exporter {
     /** Exports one clip. [progress] 0..1. Returns the files. */
     fun run(ctx: Context, c: Clip, s: Spec, cancel: Cancel, progress: (Float) -> Unit): List<Uri> {
         val prefs = Prefs(ctx); val out = Output(ctx, prefs); val base = c.name.substringBeforeLast('.') + s.suffix + (if (c.versions.size > 1) "_v${c.use + 1}" else ""); val files = ArrayList<Uri>()
+        if (s.resolve) return listOf(Resolve.run(ctx, s.group.ifEmpty { listOf(c) }, out, cancel, progress))
         if (s.lut) { val n = 33; val t = lut(ctx, c, n); files.add(out.file("$base.cube", "application/octet-stream") { FileOutputStream(it.fileDescriptor).use { o -> o.write(Luts.text(base, n, t).toByteArray()) } }.first); progress(1f); return files }
         if (c.video && !s.frame) files.add(out.file("$base.mp4", "video/mp4") { video(ctx, c, c.uri, s, { MediaMuxer(it.fileDescriptor, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4) }, cancel, progress) }.first)
         else files.add(photo(ctx, c, s, base, out, progress))
