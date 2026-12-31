@@ -102,26 +102,26 @@ this file, improve the comment in the code instead. For the ideas behind it, rea
   - [`hdr()`](../app/src/main/java/com/gradeit/screen/Tools.kt#L115): Panel of the HDR wheels.
   - [`curves()`](../app/src/main/java/com/gradeit/screen/Tools.kt#L122): Panel of the curves.
   - [`warper()`](../app/src/main/java/com/gradeit/screen/Tools.kt#L128): Panel of the colour warper.
-  - [`mixer()`](../app/src/main/java/com/gradeit/screen/Tools.kt#L131): Panel of the channel mixer.
-  - [`showKey()`](../app/src/main/java/com/gradeit/screen/Tools.kt#L137): Button that shows what is selected.
-  - [`qualifier()`](../app/src/main/java/com/gradeit/screen/Tools.kt#L139): Panel of the selection by colour.
-  - [`learn(n: Node, c: FloatArray, how: Int = 0)`](../app/src/main/java/com/gradeit/screen/Tools.kt#L145): Sets the selection around a colour ([how] 0), widens it (1) or keeps the colour out (−1).
-  - [`windows()`](../app/src/main/java/com/gradeit/screen/Tools.kt#L154): Panel of the masks.
-  - [`tracking()`](../app/src/main/java/com/gradeit/screen/Tools.kt#L165): Panel for letting a mask follow something.
-  - [`blur()`](../app/src/main/java/com/gradeit/screen/Tools.kt#L176): Panel for blur, sharpening and noise.
-  - [`effects()`](../app/src/main/java/com/gradeit/screen/Tools.kt#L178): Panel of the effects.
-  - [`lut()`](../app/src/main/java/com/gradeit/screen/Tools.kt#L180): Panel of the LUTs.
-  - [`shoot(v: TreeView, g: Grade)`](../app/src/main/java/com/gradeit/screen/Tools.kt#L184): Makes the small pictures in the tree: what each node gives out.
-  - [`nodes()`](../app/src/main/java/com/gradeit/screen/Tools.kt#L187): Panel of the node tree, and of what belongs to the open node as a whole.
-    - [`fill()`](../app/src/main/java/com/gradeit/screen/Tools.kt#L194): What can be done with the picked nodes, below the tree.
-  - [`full(): Boolean`](../app/src/main/java/com/gradeit/screen/Tools.kt#L219): False, with a message, when no more nodes fit.
-  - [`partMenu(v: View, n: Node)`](../app/src/main/java/com/gradeit/screen/Tools.kt#L221): Menu of a mixer or matte.
-  - [`input()`](../app/src/main/java/com/gradeit/screen/Tools.kt#L231): Panel for what a clip was recorded as.
-  - [`samsung()`](../app/src/main/java/com/gradeit/screen/Tools.kt#L238): Explains where Samsung's LUT comes from.
-  - [`web(u: String)`](../app/src/main/java/com/gradeit/screen/Tools.kt#L241): Opens a page in the browser. The app itself has no internet access.
-  - [`crop()`](../app/src/main/java/com/gradeit/screen/Tools.kt#L244): Panel for cropping and turning.
-  - [`stills()`](../app/src/main/java/com/gradeit/screen/Tools.kt#L250): Panel of versions and saved looks.
-    - [`with(g: Grade, q: Node): Grade`](../app/src/main/java/com/gradeit/screen/Tools.kt#L256): The grade with look [q].
+  - [`mixer()`](../app/src/main/java/com/gradeit/screen/Tools.kt#L140): Panel of the channel mixer.
+  - [`showKey()`](../app/src/main/java/com/gradeit/screen/Tools.kt#L146): Button that shows what is selected.
+  - [`qualifier()`](../app/src/main/java/com/gradeit/screen/Tools.kt#L148): Panel of the selection by colour.
+  - [`learn(n: Node, c: FloatArray, how: Int = 0)`](../app/src/main/java/com/gradeit/screen/Tools.kt#L154): Sets the selection around a colour ([how] 0), widens it (1) or keeps the colour out (−1).
+  - [`windows()`](../app/src/main/java/com/gradeit/screen/Tools.kt#L163): Panel of the masks.
+  - [`tracking()`](../app/src/main/java/com/gradeit/screen/Tools.kt#L174): Panel for letting a mask follow something.
+  - [`blur()`](../app/src/main/java/com/gradeit/screen/Tools.kt#L185): Panel for blur, sharpening and noise.
+  - [`effects()`](../app/src/main/java/com/gradeit/screen/Tools.kt#L187): Panel of the effects.
+  - [`lut()`](../app/src/main/java/com/gradeit/screen/Tools.kt#L189): Panel of the LUTs.
+  - [`shoot(v: TreeView, g: Grade)`](../app/src/main/java/com/gradeit/screen/Tools.kt#L193): Makes the small pictures in the tree: what each node gives out.
+  - [`nodes()`](../app/src/main/java/com/gradeit/screen/Tools.kt#L196): Panel of the node tree, and of what belongs to the open node as a whole.
+    - [`fill()`](../app/src/main/java/com/gradeit/screen/Tools.kt#L203): What can be done with the picked nodes, below the tree.
+  - [`full(): Boolean`](../app/src/main/java/com/gradeit/screen/Tools.kt#L228): False, with a message, when no more nodes fit.
+  - [`partMenu(v: View, n: Node)`](../app/src/main/java/com/gradeit/screen/Tools.kt#L230): Menu of a mixer or matte.
+  - [`input()`](../app/src/main/java/com/gradeit/screen/Tools.kt#L240): Panel for what a clip was recorded as.
+  - [`samsung()`](../app/src/main/java/com/gradeit/screen/Tools.kt#L247): Explains where Samsung's LUT comes from.
+  - [`web(u: String)`](../app/src/main/java/com/gradeit/screen/Tools.kt#L250): Opens a page in the browser. The app itself has no internet access.
+  - [`crop()`](../app/src/main/java/com/gradeit/screen/Tools.kt#L253): Panel for cropping and turning.
+  - [`stills()`](../app/src/main/java/com/gradeit/screen/Tools.kt#L259): Panel of versions and saved looks.
+    - [`with(g: Grade, q: Node): Grade`](../app/src/main/java/com/gradeit/screen/Tools.kt#L265): The grade with look [q].
 
 ## ExportSheet.kt
 
@@ -271,10 +271,21 @@ this file, improve the comment in the code instead. For the ideas behind it, rea
   - [`colour()`](../app/src/main/java/com/gradeit/ui/Controls.kt#L109): Colour of the line.
   - [`ends()`](../app/src/main/java/com/gradeit/ui/Controls.kt#L122): A tone curve needs its ends before the first own point.
   - [`clean()`](../app/src/main/java/com/gradeit/ui/Controls.kt#L124): Removes all points when the curve changes nothing.
-- [`class WarpView(ctx: Context) : View(ctx)`](../app/src/main/java/com/gradeit/ui/Controls.kt#L141): The colour warper: all colours on a disc (hue around, saturation outwards) with a net of handles. Dragging a handle moves the colours around it towards the finger; colours further away follow less.
-  - [`show(l: ArrayList<FloatArray>)`](../app/src/main/java/com/gradeit/ui/Controls.kt#L148): Shows the handles of a node.
-  - [`pos(h: Float, s: Float): PointF`](../app/src/main/java/com/gradeit/ui/Controls.kt#L151): Place of a colour on the disc.
-  - [`moved(h: Float, s: Float): PointF`](../app/src/main/java/com/gradeit/ui/Controls.kt#L153): Where a colour goes now.
+- [`class WarpView(ctx: Context) : View(ctx)`](../app/src/main/java/com/gradeit/ui/Controls.kt#L142): The colour warper: all colours on a disc with a net of handles, turned like the vectorscope (a hue sits at the same angle on both; saturation goes outwards). Moving a handle moves the colours around it; colours further away follow less. Tools: choose several handles, move or rotate them, or push them with a soft brush.
+  - [`class Tool(val label: String)`](../app/src/main/java/com/gradeit/ui/Controls.kt#L144): What the finger does on the disc.
+    - [`angle(h: Float): Double`](../app/src/main/java/com/gradeit/ui/Controls.kt#L157): Angle on the disc of a hue (0..1).
+    - [`hue(angle: Double): Float`](../app/src/main/java/com/gradeit/ui/Controls.kt#L159): Hue (0..1) at an angle of the disc.
+  - [`show(l: ArrayList<FloatArray>)`](../app/src/main/java/com/gradeit/ui/Controls.kt#L173): Shows the handles of a node.
+  - [`pos(h: Float, s: Float): PointF`](../app/src/main/java/com/gradeit/ui/Controls.kt#L176): Place of a colour on the disc.
+  - [`entry(h: FloatArray)`](../app/src/main/java/com/gradeit/ui/Controls.kt#L177)
+  - [`now(h: FloatArray): PointF`](../app/src/main/java/com/gradeit/ui/Controls.kt#L179): Where a handle is now.
+  - [`place(h: FloatArray, x: Float, y: Float)`](../app/src/main/java/com/gradeit/ui/Controls.kt#L181): Puts a handle at a place given in disc units.
+  - [`nearest(x: Float, y: Float)`](../app/src/main/java/com/gradeit/ui/Controls.kt#L199)
+  - [`unit(h: FloatArray): FloatArray`](../app/src/main/java/com/gradeit/ui/Controls.kt#L200)
+  - [`grab(x: Float, y: Float)`](../app/src/main/java/com/gradeit/ui/Controls.kt#L202): Which handles a drag takes along.
+  - [`drag(x: Float, y: Float)`](../app/src/main/java/com/gradeit/ui/Controls.kt#L212): Moves the held handles to follow the finger.
+  - [`unselect()`](../app/src/main/java/com/gradeit/ui/Controls.kt#L236): Lets go of the chosen handles.
+  - [`setTool(t: Tool)`](../app/src/main/java/com/gradeit/ui/Controls.kt#L238): The chosen handles are kept when the tool changes.
 
 ## TreeView.kt
 

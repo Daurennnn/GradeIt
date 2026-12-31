@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.1
+
+- **New icon**: a hue ring around joined nodes
+- **Warper turned like the vectorscope**: a hue now sits at the same angle on both
+- **Warper tools**: Select (tap or drag a box), Move (with a switch to rotate handles around the centre) and Push (a soft brush of any size)
+
 ## 0.7
 
 - **Points**: tap the picture to mark up to four spots, hold one to remove it. Each shows with its number on every scope, on the curves and on the warper, live while you grade and while a video plays

@@ -88,7 +88,7 @@ What the clip was recorded as, and what the result is made for. HDR videos (HLG,
 | **Log** | Shadow, midtone and highlight wheels that touch only their own range; the borders can be moved |
 | **HDR** | Six ranges from black to specular, in stops from middle grey, each with exposure, colour and saturation |
 | **Curves** | Luma, red, green, blue; hue vs hue, saturation and luminance; luminance vs saturation; saturation vs saturation and luminance. *Mark a colour* puts points around a colour you tap. Soft clip |
-| **Warper** | A net over all colours: pull a handle, and the colours around it follow. The white dots are the colours of your picture |
+| **Warper** | A net over all colours, turned like the vectorscope. **Move**: pull a handle and the colours around it follow (double tap: back); *Rotate around the centre* turns the chosen handles, or all of them when you drag empty space. **Select**: tap handles or drag a box, then move them together. **Push**: a soft brush, full strength in the middle, fading to its edge. A handle can turn its hue by 162° at most. The white dots are the colours of your picture |
 | **Mixer** | Builds each output colour from the three input colours; black and white with a chosen mix |
 | **Qualifier** | Selects by hue, saturation and luminance. Pick, add, take away; clean black and white, blur; ready-made skin and sky |
 | **Masks** | A part of the picture by place (Power Windows in Resolve). Up to eight per node: circle, rectangle, gradient, polygon, curve. Softness, opacity, invert, subtract |
