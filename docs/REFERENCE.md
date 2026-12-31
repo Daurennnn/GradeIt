@@ -9,7 +9,7 @@ this file, improve the comment in the code instead. For the ideas behind it, rea
 - **Colour (colour/)**: [Transform](#transformkt) · [Luts](#lutskt)
 - **Clips and exports (media/)**: [Clip](#clipkt) · [Media](#mediakt) · [Mattes](#matteskt) · [Exporter](#exporterkt) · [ExportService](#exportservicekt) · [Thumbs](#thumbskt)
 - **Files (files/)**: [RawPhoto](#rawphotokt) · [Ljpg](#ljpgkt) · [Tiff](#tiffkt) · [Output](#outputkt)
-- **More**: [Mark](#markkt)
+- **More**: [Mark](#markkt) · [Resolve](#resolvekt)
 
 # Screens (screen/, pages/, settings/)
 
@@ -680,33 +680,33 @@ this file, improve the comment in the code instead. For the ideas behind it, rea
 - [`class VCodec(val label: String, val mime: String, val ten: Boolean = false)`](../app/src/main/java/com/gradeit/media/Exporter.kt#L29): Video formats offered.
 - [`class PFormat(val label: String, val ext: String, val mime: String)`](../app/src/main/java/com/gradeit/media/Exporter.kt#L31): Photo formats offered.
 - [`class Spec(var codec: VCodec = VCodec.H264, /** Shorter side in pixels */ var short: Int = 0, var fps: Float = 0f, /** Mbit/s */ var mbit: Float = 0f, var quality: Int = 1, …`](../app/src/main/java/com/gradeit/media/Exporter.kt#L34): Everything the export window decides. 0 = as the original or automatic.
-- [`class Cancel`](../app/src/main/java/com/gradeit/media/Exporter.kt#L38): Stops a running export.
-- [`object Exporter`](../app/src/main/java/com/gradeit/media/Exporter.kt#L44): Writes graded files. Videos run decoder → graphics chip → encoder without touching the processor's memory; sound is copied unchanged when the MP4 can hold it and turned into AAC otherwise. Slow: call off the screen thread.
-  - [`encoder(c: VCodec, w: Int, h: Int): MediaCodecInfo?`](../app/src/main/java/com/gradeit/media/Exporter.kt#L46): The encoder that will be used, or null when the phone has none for this. Hardware first.
-  - [`videoSize(c: Clip, s: Spec): Pair<Int, Int>`](../app/src/main/java/com/gradeit/media/Exporter.kt#L50): Size of the finished video: even numbers, never larger than asked.
-  - [`mbit(w: Int, h: Int, fps: Float, s: Spec): Float`](../app/src/main/java/com/gradeit/media/Exporter.kt#L53): Bit rate for size, frame rate, format and quality.
-  - [`run(ctx: Context, c: Clip, s: Spec, cancel: Cancel, progress: (Float) -> Unit): List<Uri>`](../app/src/main/java/com/gradeit/media/Exporter.kt#L56): Exports one clip. [progress] 0..1. Returns the files.
-  - [`lut(ctx: Context, c: Clip, n: Int): FloatArray`](../app/src/main/java/com/gradeit/media/Exporter.kt#L65): The grade of a clip as a table, for .cube files.
-  - [`photo(ctx: Context, c: Clip, s: Spec, base: String, out: Output, progress: (Float) -> Unit): Uri`](../app/src/main/java/com/gradeit/media/Exporter.kt#L70): Writes a photo, or one frame of a video, in strips.
-  - [`frameAt(ctx: Context, c: Clip, ms: Long): Bitmap`](../app/src/main/java/com/gradeit/media/Exporter.kt#L92): Moment of a video that is saved as a photo, in ms. Set by the editor.
-  - [`decoder(f: MediaFormat, to: Surface): MediaCodec`](../app/src/main/java/com/gradeit/media/Exporter.kt#L95): A running decoder that puts its frames on [to].
-  - [`grab(ctx: Context, c: Clip, ms: Long, p: Pipeline): Tex`](../app/src/main/java/com/gradeit/media/Exporter.kt#L101): One frame of a video in full quality, upright, as a texture. The decoder's own frame is used, as in the preview; Android's ready-made way to get a frame would change the colours of HDR and log videos.
-  - [`copyExif(ctx: Context, from: Uri, to: Uri)`](../app/src/main/java/com/gradeit/media/Exporter.kt#L114): Date, camera and place of the original photo go into the new file.
-  - [`class Strips(val p: Pipeline, val f: Frame, val g: Grade, val i: Input, val w: Int, val h: Int, val ten: Boolean)`](../app/src/main/java/com/gradeit/media/Exporter.kt#L120): Renders a large picture strip by strip and hands out its rows.
-    - [`load(y: Int)`](../app/src/main/java/com/gradeit/media/Exporter.kt#L123): Whole picture in one go when it fits; otherwise [f] is shown through a window and the shaders are told where they are.
-  - [`video(ctx: Context, c: Clip, uri: Uri, s: Spec, mux: () -> MediaMuxer, cancel: Cancel, progress: (Float) -> Unit)`](../app/src/main/java/com/gradeit/media/Exporter.kt#L136): Decodes [uri], grades every frame and encodes it. Also makes proxies: then [c] has no grade and [s] asks for a small file.
-  - [`hdr10(): ByteBuffer`](../app/src/main/java/com/gradeit/media/Exporter.kt#L173): HDR10 facts: Rec.2020 colours, 1000 nits.
-- [`class Sound private constructor(private val ex: MediaExtractor, private val fd: android.os.ParcelFileDescriptor, private val from: Long, private val to: Long, val format: M …`](../app/src/main/java/com/gradeit/media/Exporter.kt#L177): The sound track of an export, as AAC packets in time order.
-  - [`until(us: Long, out: (ByteBuffer, MediaCodec.BufferInfo) -> Unit)`](../app/src/main/java/com/gradeit/media/Exporter.kt#L180): Hands out everything up to [us].
-  - [`close()`](../app/src/main/java/com/gradeit/media/Exporter.kt#L184): Frees the decoders.
-    - [`toAac(ex: MediaExtractor, f: MediaFormat, from: Long, to: Long): Pair<MediaFormat, ArrayDeque<Pair<ByteArray, Long>>>`](../app/src/main/java/com/gradeit/media/Exporter.kt#L193): Other sound (PCM from cameras, Opus …) → AAC. Kept in memory: about 2 MB per minute.
-- [`object Proxy`](../app/src/main/java/com/gradeit/media/Exporter.kt#L217): Proxies: small stand-ins for large videos, made once. Every frame is a key frame, so jumping to any moment is instant; the colours (log included) are the original's. They are only for looking: exports always use the original.
-  - [`file(ctx: Context, c: Clip)`](../app/src/main/java/com/gradeit/media/Exporter.kt#L219): Where the proxy of a clip is.
-  - [`uri(ctx: Context, c: Clip): Uri?`](../app/src/main/java/com/gradeit/media/Exporter.kt#L221): The finished proxy, or null.
-  - [`make(ctx: Context, c: Clip, short: Int, cancel: Cancel, progress: (Float) -> Unit)`](../app/src/main/java/com/gradeit/media/Exporter.kt#L223): 720 lines are enough for a phone screen.
-  - [`encoder10(short: Int, c: Clip): Boolean`](../app/src/main/java/com/gradeit/media/Exporter.kt#L228): Whether the phone can write 10-bit proxies.
-  - [`size(ctx: Context): Long`](../app/src/main/java/com/gradeit/media/Exporter.kt#L230): Bytes used by all proxies.
-  - [`clear(ctx: Context)`](../app/src/main/java/com/gradeit/media/Exporter.kt#L232): Deletes all proxies.
+- [`class Cancel`](../app/src/main/java/com/gradeit/media/Exporter.kt#L39): Stops a running export.
+- [`object Exporter`](../app/src/main/java/com/gradeit/media/Exporter.kt#L45): Writes graded files. Videos run decoder → graphics chip → encoder without touching the processor's memory; sound is copied unchanged when the MP4 can hold it and turned into AAC otherwise. Slow: call off the screen thread.
+  - [`encoder(c: VCodec, w: Int, h: Int): MediaCodecInfo?`](../app/src/main/java/com/gradeit/media/Exporter.kt#L47): The encoder that will be used, or null when the phone has none for this. Hardware first.
+  - [`videoSize(c: Clip, s: Spec): Pair<Int, Int>`](../app/src/main/java/com/gradeit/media/Exporter.kt#L51): Size of the finished video: even numbers, never larger than asked.
+  - [`mbit(w: Int, h: Int, fps: Float, s: Spec): Float`](../app/src/main/java/com/gradeit/media/Exporter.kt#L54): Bit rate for size, frame rate, format and quality.
+  - [`run(ctx: Context, c: Clip, s: Spec, cancel: Cancel, progress: (Float) -> Unit): List<Uri>`](../app/src/main/java/com/gradeit/media/Exporter.kt#L57): Exports one clip. [progress] 0..1. Returns the files.
+  - [`lut(ctx: Context, c: Clip, n: Int): FloatArray`](../app/src/main/java/com/gradeit/media/Exporter.kt#L67): The grade of a clip as a table, for .cube files.
+  - [`photo(ctx: Context, c: Clip, s: Spec, base: String, out: Output, progress: (Float) -> Unit): Uri`](../app/src/main/java/com/gradeit/media/Exporter.kt#L72): Writes a photo, or one frame of a video, in strips.
+  - [`frameAt(ctx: Context, c: Clip, ms: Long): Bitmap`](../app/src/main/java/com/gradeit/media/Exporter.kt#L94): Moment of a video that is saved as a photo, in ms. Set by the editor.
+  - [`decoder(f: MediaFormat, to: Surface): MediaCodec`](../app/src/main/java/com/gradeit/media/Exporter.kt#L97): A running decoder that puts its frames on [to].
+  - [`grab(ctx: Context, c: Clip, ms: Long, p: Pipeline): Tex`](../app/src/main/java/com/gradeit/media/Exporter.kt#L103): One frame of a video in full quality, upright, as a texture. The decoder's own frame is used, as in the preview; Android's ready-made way to get a frame would change the colours of HDR and log videos.
+  - [`copyExif(ctx: Context, from: Uri, to: Uri)`](../app/src/main/java/com/gradeit/media/Exporter.kt#L116): Date, camera and place of the original photo go into the new file.
+  - [`class Strips(val p: Pipeline, val f: Frame, val g: Grade, val i: Input, val w: Int, val h: Int, val ten: Boolean)`](../app/src/main/java/com/gradeit/media/Exporter.kt#L122): Renders a large picture strip by strip and hands out its rows.
+    - [`load(y: Int)`](../app/src/main/java/com/gradeit/media/Exporter.kt#L125): Whole picture in one go when it fits; otherwise [f] is shown through a window and the shaders are told where they are.
+  - [`video(ctx: Context, c: Clip, uri: Uri, s: Spec, mux: () -> MediaMuxer, cancel: Cancel, progress: (Float) -> Unit)`](../app/src/main/java/com/gradeit/media/Exporter.kt#L138): Decodes [uri], grades every frame and encodes it. Also makes proxies: then [c] has no grade and [s] asks for a small file.
+  - [`hdr10(): ByteBuffer`](../app/src/main/java/com/gradeit/media/Exporter.kt#L175): HDR10 facts: Rec.2020 colours, 1000 nits.
+- [`class Sound private constructor(private val ex: MediaExtractor, private val fd: android.os.ParcelFileDescriptor, private val from: Long, private val to: Long, val format: M …`](../app/src/main/java/com/gradeit/media/Exporter.kt#L179): The sound track of an export, as AAC packets in time order.
+  - [`until(us: Long, out: (ByteBuffer, MediaCodec.BufferInfo) -> Unit)`](../app/src/main/java/com/gradeit/media/Exporter.kt#L182): Hands out everything up to [us].
+  - [`close()`](../app/src/main/java/com/gradeit/media/Exporter.kt#L186): Frees the decoders.
+    - [`toAac(ex: MediaExtractor, f: MediaFormat, from: Long, to: Long): Pair<MediaFormat, ArrayDeque<Pair<ByteArray, Long>>>`](../app/src/main/java/com/gradeit/media/Exporter.kt#L195): Other sound (PCM from cameras, Opus …) → AAC. Kept in memory: about 2 MB per minute.
+- [`object Proxy`](../app/src/main/java/com/gradeit/media/Exporter.kt#L219): Proxies: small stand-ins for large videos, made once. Every frame is a key frame, so jumping to any moment is instant; the colours (log included) are the original's. They are only for looking: exports always use the original.
+  - [`file(ctx: Context, c: Clip)`](../app/src/main/java/com/gradeit/media/Exporter.kt#L221): Where the proxy of a clip is.
+  - [`uri(ctx: Context, c: Clip): Uri?`](../app/src/main/java/com/gradeit/media/Exporter.kt#L223): The finished proxy, or null.
+  - [`make(ctx: Context, c: Clip, short: Int, cancel: Cancel, progress: (Float) -> Unit)`](../app/src/main/java/com/gradeit/media/Exporter.kt#L225): 720 lines are enough for a phone screen.
+  - [`encoder10(short: Int, c: Clip): Boolean`](../app/src/main/java/com/gradeit/media/Exporter.kt#L230): Whether the phone can write 10-bit proxies.
+  - [`size(ctx: Context): Long`](../app/src/main/java/com/gradeit/media/Exporter.kt#L232): Bytes used by all proxies.
+  - [`clear(ctx: Context)`](../app/src/main/java/com/gradeit/media/Exporter.kt#L234): Deletes all proxies.
 
 ## ExportService.kt
 
@@ -772,3 +772,14 @@ this file, improve the comment in the code instead. For the ideas behind it, rea
   - [`ring(c: Canvas, x: Float, y: Float, n: Int, r: Float)`](../app/src/main/java/com/gradeit/engine/Mark.kt#L17): A ring around a place, with the point's number beside it. [r] = radius in pixels.
   - [`read(n: Int, at: FloatArray, px: IntArray, w: Int, h: Int): Mark`](../app/src/main/java/com/gradeit/engine/Mark.kt#L23): Mean colour of the 3 × 3 pixels around a point of a small ARGB copy of the picture.
   - [`read(n: Int, at: FloatArray, s: Sample): Mark`](../app/src/main/java/com/gradeit/engine/Mark.kt#L29): The same for the numbers a node receives.
+
+## Resolve.kt
+
+- [`object Resolve`](../app/src/main/java/com/gradeit/media/Resolve.kt#L16): A package for DaVinci Resolve on a computer: the original clips, one 33-point LUT per clip holding its grade, a timeline (FCPXML) and a Lua script that builds the project. Resolve's own project files (.drp) have no published format, so the project is made inside Resolve instead. Lua, not Python, because the free Resolve stopped running Python scripts in 21.1.
+  - [`class Item(val clip: Clip, val media: String, val lut: String, val rate: Pair<Long, Long>, val first: Long, val frames: Long)`](../app/src/main/java/com/gradeit/media/Resolve.kt#L18): A clip as it appears in the package.
+  - [`run(ctx: Context, clips: List<Clip>, out: Output, cancel: Cancel, progress: (Float) -> Unit): Uri`](../app/src/main/java/com/gradeit/media/Resolve.kt#L21): Writes the package for [clips] into one .zip and returns it.
+  - [`safe(s: String)`](../app/src/main/java/com/gradeit/media/Resolve.kt#L53): Only characters that are safe in file names on every computer and in the script.
+  - [`rate(fps: Float): Pair<Long, Long>`](../app/src/main/java/com/gradeit/media/Resolve.kt#L56): Frame rate as frames per seconds: 29.97 becomes 30000/1001.
+  - [`fcpxml(title: String, items: List<Item>): String`](../app/src/main/java/com/gradeit/media/Resolve.kt#L60)
+  - [`lua(title: String, items: List<Item>): String`](../app/src/main/java/com/gradeit/media/Resolve.kt#L79)
+  - [`readme(items: List<Item>): String`](../app/src/main/java/com/gradeit/media/Resolve.kt#L172)

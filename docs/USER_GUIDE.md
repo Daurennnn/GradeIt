@@ -197,6 +197,20 @@ Hold a clip in the list to select several: export them together, make proxies, o
 
 Exports go on when you leave the app; the notification shows the progress. Sound is copied unchanged where possible. One frame of a video: **⋮ → Save this frame as a photo**.
 
+### DaVinci Resolve
+
+**Export → What → DaVinci Resolve** writes one `.zip` into *Documents / GradeIt* (or your chosen folder). Pick several clips in the library to get them all on one timeline. Copy it to a computer and unzip it.
+
+| In the package | |
+|---|---|
+| `media` | your original files |
+| `luts` | the grade of each clip as a 33-point LUT |
+| `timeline.fcpxml` | the clips in order, with their In and Out points |
+| `build_project.lua` | makes the project: in Resolve open **Workspace → Console**, press **Lua**, drag the file in |
+| `README.txt` | the same steps, and how to do it by hand if the script does not run |
+
+The nodes arrive merged into the LUT. Masks, blur, sharpening, noise reduction, grain, glow, halation, animation, crop and rotation do not come across.
+
 ## Settings
 
 Preview quality, use of proxies, their size and automatic making, deleting them · output folder, keeping photo details · theme colour, corners, vibration · help for every tool · error log · what your phone can encode.

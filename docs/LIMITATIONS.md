@@ -1,6 +1,6 @@
 # Limitations, and what to work on next
 
-An honest list. If you want to help, start here. **State: version 0.9.4.**
+An honest list. If you want to help, start here. **State: version 0.9.5.**
 
 Difficulty: 🟢 a good first task · 🟡 needs some time · 🔴 hard · ⛔ can't be solved by an app
 
@@ -48,3 +48,4 @@ The app was only run on an Android 10 emulator without a real graphics chip, har
 | HDR is shown as a normal picture | `Egl`: needs a 10-bit surface with an HDR dataspace | 🟡 |
 | RAW photos are shown with half their pixels, others with at most 4096, so sharpening and noise can't be judged at 100 % on larger ones | `Stage.STILL`, `RawPhoto.light` | 🟡 load the visible part in full size |
 - Points on the picture stay at their place in the frame; they do not follow a moving object.
+- The DaVinci Resolve export is not a `.drp` project file (its format is not published). It has not been tried in Resolve itself: the script was only run against a stand-in. Nodes, masks, effects, animation and framing do not come across as such.

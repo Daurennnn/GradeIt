@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.5
+
+- **Export for DaVinci Resolve**: one .zip with the original clips, a LUT of each grade, a timeline and a script that builds the project (Export → What → DaVinci Resolve)
+
 ## 0.9.4
 
 - Fixed a black band above the controls after they were pushed down: the zoomed picture now reaches their top edge
