@@ -45,7 +45,7 @@ class EditorActivity : Activity(), Stage.Listener, Desk {
     override fun onResume() { super.onResume(); Theme.load(this); if (style >= 0 && style != Theme.stamp) recreate(); style = Theme.stamp }
     override fun onPause() { super.onPause(); if (stage.playing) stage.play(false); Library.save(this); if (ready) stage.snapshot(720) { Thumbs.save(this, clip, it) } }
     override fun onDestroy() { super.onDestroy(); if (::stage.isInitialized) stage.close() }
-    @Deprecated("Deprecated in Java") override fun onBackPressed() { if (picking != null) { endPick() } else @Suppress("DEPRECATION") super.onBackPressed() }
+    @Deprecated("Deprecated in Java") override fun onBackPressed() { if (full) { setFull(false) } else if (picking != null) { endPick() } else @Suppress("DEPRECATION") super.onBackPressed() }
 
     // ---------------- layout ----------------
 
@@ -70,17 +70,49 @@ class EditorActivity : Activity(), Stage.Listener, Desk {
         // Time line
         time = null; if (clip.video) { val l = FrameLayout(this); val dark = { left: Boolean -> android.graphics.drawable.GradientDrawable(if (left) android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT else android.graphics.drawable.GradientDrawable.Orientation.RIGHT_LEFT, intArrayOf(0xFF000000.toInt(), 0xE0000000.toInt(), 0)) }
             time = TimeLine(this).apply { us = clip.us; inUs = clip.inUs; outUs = clip.outUs; fps = clip.fps; val pr = if (prefs.useProxy) Proxy.uri(this@EditorActivity, clip) else null; source(pr ?: clip.uri, clip.w, clip.h); onGrab = { if (stage.playing) stage.play(false) }; onSeek = { posMs = it; stage.seek(it); tick(); refreshKeys() }; onTrim = { clip.inUs = inUs; clip.outUs = outUs; Library.save(this@EditorActivity) } }; l.addView(time, FrameLayout.LayoutParams(-1, -1))
-            playBtn = txt("▶", 15f) { if (!stage.playing && posMs * 1000 >= clip.end - 60_000) stage.seek(clip.inUs / 1000); stage.play(!stage.playing); playBtn?.text = if (!stage.playing) "❚❚" else "▶" }.apply { contentDescription = "Play or pause"; background = dark(true); foreground = Skin(context, Variant.ICON) }; l.addView(playBtn, FrameLayout.LayoutParams(dp(48f).toInt(), -1, Gravity.START))
+            playBtn = txt("▶", 15f) { playPause() }.apply { contentDescription = "Play or pause"; background = dark(true); foreground = Skin(context, Variant.ICON) }; l.addView(playBtn, FrameLayout.LayoutParams(dp(48f).toInt(), -1, Gravity.START))
             clock = txt("0:00", 11f) { v -> frameMenu(v) }.apply { fontFeatureSettings = "tnum"; background = dark(false); foreground = Skin(context, Variant.ICON) }; l.addView(clock, FrameLayout.LayoutParams(dp(64f).toInt(), -1, Gravity.END)); left.addView(l, LinearLayout.LayoutParams(-1, dp(48f).toInt())) }
         // Scopes
-        scope = ScopeView(this).apply { kinds = kinds(); zoom = prefs.vectorZoom; onPick = { i -> scopeMenu(this, i) }; onAdd = { addScope(this) }; onHist = { h -> hist?.invoke(h) }; warn = viewKind; onClip = { dark -> val d = (viewKind == 4 || viewKind == 5) != dark; val w = (viewKind == 4 || viewKind == 6) == dark; viewKind = if (d && w) 4 else if (d) 5 else if (w) 6 else 0; push() } }; stage.scopes = true; (if (wide) left else right).let { q -> q.addView(scope, LinearLayout.LayoutParams(-1, dp(if (wide) 96f else 88f).toInt())); noScope = txt("＋ Show scopes", Tok.CAPTION) { showScopes(true) }.apply { setTextColor(Tok.FAINT) }; q.addView(noScope, LinearLayout.LayoutParams(-1, dp(40f).toInt())) }; showScopes(prefs.scopesOn)
+        scope = ScopeView(this).apply { kinds = kinds(); zoom = prefs.vectorZoom; onPick = { i -> scopeMenu(this, i) }; onAdd = { addScope(this) }; onHide = { showScopes(false) }; onHist = { h -> hist?.invoke(h) }; warn = viewKind; onClip = { dark -> val d = (viewKind == 4 || viewKind == 5) != dark; val w = (viewKind == 4 || viewKind == 6) == dark; viewKind = if (d && w) 4 else if (d) 5 else if (w) 6 else 0; push() } }; stage.scopes = true; (if (wide) left else right).let { q -> q.addView(scope, LinearLayout.LayoutParams(-1, dp(if (wide) 96f else 88f).toInt())); noScope = txt("Show scopes", Tok.CAPTION) { showScopes(true) }.apply { setTextColor(Tok.FAINT) }; q.addView(noScope, LinearLayout.LayoutParams(-1, dp(40f).toInt())) }; showScopes(prefs.scopesOn)
         // Nodes, tools, controls
         nodes = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(0, 0, dp(8f).toInt(), 0) }; strip = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(nodes, FrameLayout.LayoutParams(-2, -1)); setPadding(dp(8f).toInt(), 0, 0, 0) }; right.addView(strip, LinearLayout.LayoutParams(-1, dp(Tok.TOUCH).toInt()))
         tabs = LinearLayout(this).apply { setBackgroundColor(Theme.surface) }; right.addView(tabs, LinearLayout.LayoutParams(-1, dp(Tok.TOUCH).toInt())); groups = LinearLayout(this).apply { setBackgroundColor(Theme.surface) }; body = FrameLayout(this).apply { setBackgroundColor(Tok.PANEL) }; right.addView(body, LinearLayout.LayoutParams(-1, 0, 1f)); right.addView(groups, LinearLayout.LayoutParams(-1, dp(68f).toInt()))
         if (wide) { root.addView(left, LinearLayout.LayoutParams(0, -1, 1.25f)); root.addView(right, LinearLayout.LayoutParams(0, -1, 1f)) }
         else { val area = FrameLayout(this); home = hPic; val top = max(0, hPic - dp(prefs.lift).toInt()); area.addView(box, FrameLayout.LayoutParams(-1, max(dp(40f).toInt(), top), Gravity.TOP)); area.addView(sheet, FrameLayout.LayoutParams(-1, -1).apply { topMargin = top }); root.addView(area, LinearLayout.LayoutParams(-1, 0, 1f)) }
         root.fitsSystemWindows = true; setContentView(root); fillNodes(); fillTabs(); again(); marks(); info.text = if (ready) facts() else "Reading …"; tell()
+        screen = root; hidden.clear(); fullBar = null; if (full) setFull(true)          // turning the phone keeps full screen
     }
+
+    // ---------------- full screen ----------------
+
+    private var full = false; private var screen: View? = null; private var fullBar: FrameLayout? = null; private var fullPlay: TextView? = null; private var boxHeight = 0
+    private val hidden = ArrayList<Pair<View, Int>>()
+    /** Only the picture, on the whole screen: everything else and the system bars are hidden. A tap shows or hides the two buttons, Back returns. */
+    private fun setFull(on: Boolean) {
+        val root = screen ?: return; full = on
+        if (on) {
+            if (picking != null) endPick()
+            var v: View = box; while (v !== root) { val p = v.parent as android.view.ViewGroup; for (i in 0 until p.childCount) p.getChildAt(i).let { if (it !== v) { hidden.add(it to it.visibility); it.visibility = View.GONE } }; v = p }
+            boxHeight = box.layoutParams.height; box.layoutParams = box.layoutParams.apply { height = -1 }; root.fitsSystemWindows = false; root.setPadding(0, 0, 0, 0)
+            val bar = FrameLayout(this); fun button(t: String, what: String, g: Int, f: () -> Unit) = txt(t, 18f) { f() }.apply { contentDescription = what; minWidth = dp(52f).toInt(); minHeight = dp(52f).toInt(); background = android.graphics.drawable.GradientDrawable().apply { setColor(0x90101010.toInt()); cornerRadius = Theme.r(dp(14f)) }; bar.addView(this, FrameLayout.LayoutParams(-2, -2, g).apply { val m = dp(24f).toInt(); setMargins(m, m + dp(16f).toInt(), m, m) }) }
+            button("✕", "Leave full screen", Gravity.TOP or Gravity.START) { setFull(false) }
+            if (clip.video) fullPlay = button(if (stage.playing) "❚❚" else "▶", "Play or pause", Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL) { playPause() }
+            box.addView(bar, FrameLayout.LayoutParams(-1, -1)); fullBar = bar
+            if (over.mode != Overlay.Mode.SPLIT) over.mode = Overlay.Mode.VIEW; over.win = null; over.marks = emptyList()
+        } else {
+            fullBar?.let { box.removeView(it) }; fullBar = null; fullPlay = null
+            hidden.forEach { it.first.visibility = it.second }; hidden.clear(); box.layoutParams = box.layoutParams.apply { height = boxHeight }; root.fitsSystemWindows = true; root.requestApplyInsets()
+            again(); marks()
+        }
+        systemBars(!on); box.post { fit(); push() }
+    }
+    /** Shows or hides the status and navigation bars; a swipe from the edge brings hidden ones back for a moment. */
+    @Suppress("DEPRECATION") private fun systemBars(show: Boolean) {
+        if (android.os.Build.VERSION.SDK_INT >= 30) window.insetsController?.let { c -> val all = android.view.WindowInsets.Type.systemBars(); if (show) c.show(all) else { c.systemBarsBehavior = android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE; c.hide(all) } }
+        else window.decorView.systemUiVisibility = if (show) 0 else View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+    }
+    /** Starts or stops the video; at the end it starts again from the In point. */
+    private fun playPause() { if (!stage.playing && posMs * 1000 >= clip.end - 60_000) stage.seek(clip.inUs / 1000); stage.play(!stage.playing); val t = if (!stage.playing) "❚❚" else "▶"; playBtn?.text = t; fullPlay?.text = t }
     /** Height the picture is fitted to when the phone is upright; its size stays when the sheet moves. */
     private var home = 0
     /** The handle on the top edge of the sheet: drag it to make the controls taller or lower (the picture stays as it is), double tap to set it back. */
@@ -105,13 +137,13 @@ class EditorActivity : Activity(), Stage.Listener, Desk {
     /** The scopes that are shown, from the settings. */
     private fun kinds() = prefs.scopes.split(',').mapNotNull { it.toIntOrNull()?.let { i -> Scope.values().getOrNull(i) } }.ifEmpty { listOf(Scope.WAVE) }.take(4)
     /** Gives the picture the largest area with the right shape. */
-    private fun fit() { val (gw, gh) = if (tool == Tool.CROP) cropFull() else clip.geo.size(clip.w, clip.h); pw = gw; ph = gh; val w = box.width; val h = box.height; if (w == 0 || h == 0) return; val k = min(w.toFloat() / pw, (if (wide || home == 0) h else home).toFloat() / ph); over.room(max(2, (pw * k).roundToInt()), max(2, (ph * k).roundToInt()), w, h); val (lw, lh) = over.size(); for (v in listOf<View>(tex, over)) if (v.layoutParams.width != lw || v.layoutParams.height != lh) v.layoutParams = FrameLayout.LayoutParams(lw, lh, Gravity.CENTER) }
+    private fun fit() { val (gw, gh) = if (tool == Tool.CROP) cropFull() else clip.geo.size(clip.w, clip.h); pw = gw; ph = gh; val w = box.width; val h = box.height; if (w == 0 || h == 0) return; val k = min(w.toFloat() / pw, (if (wide || full || home == 0) h else home).toFloat() / ph); over.room(max(2, (pw * k).roundToInt()), max(2, (ph * k).roundToInt()), w, h); val (lw, lh) = over.size(); for (v in listOf<View>(tex, over)) if (v.layoutParams.width != lw || v.layoutParams.height != lh) v.layoutParams = FrameLayout.LayoutParams(lw, lh, Gravity.CENTER) }
     /** While cropping, the whole turned picture is shown. */
     private fun cropFull(): Pair<Int, Int> = if (clip.geo.turn % 180 != 0) clip.h to clip.w else clip.w to clip.h
 
     /** Connects gestures on the picture with what they do. */
     private fun wire() { over.onView = { fit(); push() }; over.onHold = { on -> hold = on; push() }; over.onDone = { done() }; over.onWin = { touch(); if (tool == Tool.CROP) Unit }; over.onSplit = { push() }
-        over.onMark = { x, y -> addMark(x, y) }; over.onUnmark = { i -> if (i in clip.marks.indices) { clip.marks.removeAt(i); marked() } }
+        over.onMark = { x, y -> if (full) fullBar?.let { it.visibility = if (it.visibility == View.VISIBLE) View.GONE else View.VISIBLE } else addMark(x, y) }; over.onUnmark = { i -> if (i in clip.marks.indices) { clip.marks.removeAt(i); marked() } }
         over.onPick = { x, y, end -> stage.pick(x, y, index) { rgb -> if (end) { val f = picking; endPick(); f?.invoke(rgb, x, y) } } } }
     private var hold = false
     /** How the picture is shown now: view, comparison, magnified part. */
@@ -149,7 +181,7 @@ class EditorActivity : Activity(), Stage.Listener, Desk {
     private fun showMarks() {
         if (!::over.isInitialized || !::scope.isInitialized) return
         if (clip.marks.isNotEmpty() && clip.markGeo != clip.geo.toJson().toString() && tool != Tool.CROP) clip.marks.clear()
-        over.marks = clip.marks.toList()
+        over.marks = if (full) emptyList() else clip.marks.toList()
         val at = if (tool == Tool.CROP) emptyList() else clip.marks.toList(); val s = small
         scope.marksX = at.map { it[0] }; scope.marks = if (s == null) emptyList() else at.mapIndexed { i, m -> Marks.read(i, m, s.first, s.second, s.third) }
         val graph = spots ?: return
@@ -277,7 +309,7 @@ class EditorActivity : Activity(), Stage.Listener, Desk {
         themedMenu(v, Scope.values().map { s -> Mi(s.label, k[i] == s) { set(k.toMutableList().also { it[i] = s }); pill(s.hint) } } + listOfNotNull(if (k[i] == Scope.VECTOR) Mi(if (scope.zoom) "Vectorscope: normal size" else "Vectorscope: 2× closer", divider = true) { prefs.vectorZoom = !prefs.vectorZoom; scope.zoom = prefs.vectorZoom } else null, if (k.size < 4) Mi("Add a scope …", divider = true) { addScope(v) } else null, Mi(if (k.size > 1) "Remove this one" else "Hide the scopes") { if (k.size > 1) { set(k.filterIndexed { j, _ -> j != i }); pill("Removed. The + on the right adds a scope again") } else showScopes(false) }, Mi("Larger / smaller") { val p = scope.layoutParams; p.height = if (p.height > dp(120f)) dp(88f).toInt() else dp(190f).toInt(); scope.layoutParams = p })) }
     /** The menu behind the three dots. */
     private fun more(v: View) { val q = listOf(0 to "Automatic", 1 to "Full", 2 to "Half", 4 to "Quarter"); val has = clip.video && Proxy.uri(this, clip) != null
-        themedMenu(v, listOf(Mi("Preview quality", sub = q.map { (k, n) -> Mi(n, prefs.quality == k) { prefs.quality = k; stage.quality = k; push() } })) + (if (clip.video) listOf(Mi(if (has) "Use the proxy" else "Make a proxy", has && prefs.useProxy) { if (has) { prefs.useProxy = !prefs.useProxy; reopen() } else { ExportService.add(this, listOf(clip), prefs.spec(), true); pill("The proxy is being made. You can go on; it is used the next time the clip is opened", true) } }, Mi("Save this frame as a photo") { ExportSheet.show(this, listOf(clip), stage.position(), true) }) else emptyList()) +
+        themedMenu(v, listOf(Mi("Open in full screen") { setFull(true) }, Mi("Preview quality", sub = q.map { (k, n) -> Mi(n, prefs.quality == k) { prefs.quality = k; stage.quality = k; push() } })) + (if (clip.video) listOf(Mi(if (has) "Use the proxy" else "Make a proxy", has && prefs.useProxy) { if (has) { prefs.useProxy = !prefs.useProxy; reopen() } else { ExportService.add(this, listOf(clip), prefs.spec(), true); pill("The proxy is being made. You can go on; it is used the next time the clip is opened", true) } }, Mi("Save this frame as a photo") { ExportSheet.show(this, listOf(clip), stage.position(), true) }) else emptyList()) +
             listOf(Mi("Copy the whole grade", divider = true) { heldGrade = clip.grade.copy(); pill("Grade copied") }, Mi("Match another clip …") { matchMenu(v) }) + (if (heldGrade != null) listOf(Mi("Paste the grade") { clip.grade = heldGrade!!.copy(); index = 0; touch(); done(); again() }) else emptyList()) + listOf(Mi("Reset the whole grade") { clip.grade = Grade(); index = 0; touch(); done(); again() }, Mi("Settings", divider = true) { startActivity(Intent(this, SettingsActivity::class.java)) })) }
     /** List of clips whose colours can be taken over. */
     private fun matchMenu(v: View) { val l = Library.all(this).filter { it !== clip }.take(20); if (l.isEmpty()) { pill("There is no other clip"); return }; themedMenu(v, l.map { o -> Mi(o.name.take(34)) { Thumbs.get(this, o) { b -> b?.let { x -> runOnUiThread { match(x) } } }?.let { match(it) } } }, "Take the colours of") }
@@ -299,7 +331,7 @@ class EditorActivity : Activity(), Stage.Listener, Desk {
     /** Size, frame rate and kind of the clip in one line. */
     private fun facts() = "${clip.w} × ${clip.h}" + (if (clip.video) String.format(Locale.US, " · %.4g fps", clip.fps) + (if (clip.tenBit) " · 10 bit" else "") else if (clip.raw) " · RAW" else "") + (if (clip.video && prefs.useProxy && Proxy.uri(this, clip) != null) " · proxy" else "")
     private var ran = false
-    override fun onTime(ms: Long, playing: Boolean) { if (!playing && ran && prefs.loop && ms == clip.us / 1000) { stage.seek(clip.inUs / 1000); stage.play(true); return }; ran = playing; posMs = ms; time?.ms = ms; playBtn?.text = if (playing) "❚❚" else "▶"; tick(); if (over.win?.track?.isNotEmpty() == true) track(); if (!playing) refreshSlides() else if (clip.outUs > 0 && ms * 1000 >= clip.outUs) { if (prefs.loop) stage.seek(clip.inUs / 1000) else stage.play(false) } }
+    override fun onTime(ms: Long, playing: Boolean) { if (!playing && ran && prefs.loop && ms == clip.us / 1000) { stage.seek(clip.inUs / 1000); stage.play(true); return }; ran = playing; posMs = ms; time?.ms = ms; playBtn?.text = if (playing) "❚❚" else "▶"; fullPlay?.text = playBtn?.text; tick(); if (over.win?.track?.isNotEmpty() == true) track(); if (!playing) refreshSlides() else if (clip.outUs > 0 && ms * 1000 >= clip.outUs) { if (prefs.loop) stage.seek(clip.inUs / 1000) else stage.play(false) } }
     /** Shows the present moment. */
     private fun tick() { time?.ms = posMs; val s = posMs / 1000; clock?.text = String.format(Locale.US, "%d:%02d.%02d", s / 60, s % 60, (posMs % 1000 * clip.fps / 1000).toInt()) }
     /** Sliders with keyframes show the value of the new moment. */

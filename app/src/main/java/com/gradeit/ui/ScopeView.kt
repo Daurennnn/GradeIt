@@ -21,7 +21,11 @@ class ScopeView(ctx: Context) : View(ctx) {
     var warn = 0; set(v) { if (field != v) { field = v; invalidate() } }
     /** Whether the last picture has at least one spot in a thousand without any detail: dark, bright. */
     private var lost = booleanArrayOf(false, false)
-    private val plus get() = if (kinds.size < 4) dp(36f) else 0f
+    /** Width of the strip at the right edge with + and Hide. */
+    private val plus get() = dp(36f)
+    private val adds get() = kinds.size < 4
+    /** Hides all scopes at once; the same set comes back. */
+    var onHide: (() -> Unit)? = null
     /** Counts of the last picture for the curve editor: red, green, blue, 64 steps each. */
     var onHist: ((IntArray) -> Unit)? = null
     private var pics = arrayOfNulls<Bitmap>(4); private val work = Executors.newSingleThreadExecutor { r -> Thread(r, "gradeit-scopes") }; private var last: Triple<IntArray, Int, Int>? = null; @Volatile private var waiting = false
@@ -46,7 +50,8 @@ class ScopeView(ctx: Context) : View(ctx) {
     override fun onDetachedFromWindow() { super.onDetachedFromWindow(); work.shutdown() }
 
     override fun onDraw(c: Canvas) { for ((i, k) in kinds.withIndex()) { val b = box(i); p.style = Paint.Style.FILL; p.color = 0xFF0C0C0C.toInt(); c.drawRect(b, p); c.save(); c.clipRect(b); pics[i]?.let { p.color = Color.WHITE; p.isFilterBitmap = true; c.drawBitmap(it, null, b, p) }; scale(c, k, b); points(c, k, b, marksX); c.restore(); c.drawText(k.label + if (k == Scope.VECTOR && zoom) " 2×" else "", b.left + dp(if (k == Scope.HISTOGRAM) 24f else 4f), b.top + dp(10f), t); if (k == Scope.HISTOGRAM) for (d in listOf(true, false)) corner(c, b, d) }
-        if (plus > 0) { val x = width - plus / 2; val y = height / 2f; val s = dp(6f); p.style = Paint.Style.STROKE; p.strokeWidth = dp(1.8f); p.color = Theme.accent; c.drawLine(x - s, y, x + s, y, p); c.drawLine(x, y - s, x, y + s, p) } }
+        val x = width - plus / 2; if (adds) { val y = height * .3f; val s = dp(6f); p.style = Paint.Style.STROKE; p.strokeWidth = dp(1.8f); p.color = Theme.accent; c.drawLine(x - s, y, x + s, y, p); c.drawLine(x, y - s, x, y + s, p) }
+        c.drawText("Hide", x, height * (if (adds) .78f else .5f) + dp(3.5f), Paint(tc).apply { textSize = dp(11f); color = Theme.accent }) }
     /** Triangle for clipping in a corner of the histogram: filled when something is clipped, framed while the picture shows where. */
     private fun corner(c: Canvas, b: RectF, dark: Boolean) { val x = if (dark) b.left + dp(12f) else b.right - dp(12f); val y = b.top + dp(12f); val s = dp(5f); val on = warn == 4 || warn == (if (dark) 5 else 6); val col = if (dark) 0xFF4F86FF.toInt() else 0xFFFF4A40.toInt()
         val q = Path(); q.moveTo(x, y - s); q.lineTo(x + s * 1.1f, y + s * .8f); q.lineTo(x - s * 1.1f, y + s * .8f); q.close(); if (on) { p.style = Paint.Style.FILL; p.color = 0x40FFFFFF; c.drawRect(x - dp(9f), y - dp(9f), x + dp(9f), y + dp(9f), p); p.style = Paint.Style.STROKE; p.strokeWidth = dp(1.2f); p.color = Color.WHITE; c.drawRect(x - dp(9f), y - dp(9f), x + dp(9f), y + dp(9f), p) }
@@ -78,5 +83,5 @@ class ScopeView(ctx: Context) : View(ctx) {
                 for ((g, co) in listOf(Gamut.REC709 to 0xFFFFD54F.toInt(), Gamut.REC2020 to 0x8080C0FF.toInt())) { val z = (0..2).map { at(g.xy[2 * it].toFloat(), g.xy[2 * it + 1].toFloat()) }; p.color = co; for (i in 0..2) c.drawLine(z[i].x, z[i].y, z[(i + 1) % 3].x, z[(i + 1) % 3].y, p) }; val w = at(.3127f, .329f); p.color = Color.WHITE; c.drawCircle(w.x, w.y, dp(2f), p) }
         } }
     private var hit = -1
-    override fun onTouchEvent(e: MotionEvent): Boolean { when (e.actionMasked) { MotionEvent.ACTION_DOWN -> hit = kinds.indices.firstOrNull { box(it).contains(e.x, e.y) } ?: -1; MotionEvent.ACTION_UP -> if (hit < 0 && plus > 0 && e.x > width - plus - dp(4f)) onAdd?.invoke() else if (hit >= 0 && kinds[hit] == Scope.HISTOGRAM && box(hit).let { e.y < it.top + dp(32f) && (e.x < it.left + dp(28f) || e.x in it.right - dp(28f)..it.right) }) onClip?.invoke(e.x < box(hit).centerX()) else if (hit >= 0 && box(hit).contains(e.x, e.y)) onPick?.invoke(hit) }; return true }
+    override fun onTouchEvent(e: MotionEvent): Boolean { when (e.actionMasked) { MotionEvent.ACTION_DOWN -> hit = kinds.indices.firstOrNull { box(it).contains(e.x, e.y) } ?: -1; MotionEvent.ACTION_UP -> if (hit < 0 && e.x > width - plus - dp(4f)) { if (adds && e.y < height * .55f) onAdd?.invoke() else onHide?.invoke() } else if (hit >= 0 && kinds[hit] == Scope.HISTOGRAM && box(hit).let { e.y < it.top + dp(32f) && (e.x < it.left + dp(28f) || e.x in it.right - dp(28f)..it.right) }) onClip?.invoke(e.x < box(hit).centerX()) else if (hit >= 0 && box(hit).contains(e.x, e.y)) onPick?.invoke(hit) }; return true }
 }
