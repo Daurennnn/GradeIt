@@ -26,7 +26,7 @@ Hold the picture to see it before the grade. Everything can be undone. Your file
 From top to bottom:
 
 - **Bar**: back, undo, redo, **◧** compare and view, **⋮** more, Export.
-- **Picture**: pinch to magnify (the picture grows into the black borders), drag to move, double tap to fit. Hold: before the grade. Tap: place a point (see *Points*).
+- **Picture**: pinch to magnify (the picture grows into the black borders, or shrinks to fit above raised controls), drag to move, double tap to fit. Hold: before the grade. Tap: place a point (see *Points*).
 - **Time line** (videos): the white line in the middle is the moment you see, the film moves under it.
   - Drag or throw the film, or tap a place to go there.
   - Pinch to change the scale, from the whole clip to single frames; double tap for near and far. Up close it clicks for every frame and stops on whole ones.
@@ -34,7 +34,7 @@ From top to bottom:
   - Tap the time for single frames, in and out points, repeating and keyframes.
 - **Scopes**: tap one to change, enlarge or remove it; **+** adds one, up to four.
 - **Nodes** (only with tools for a node): tap to select, hold for more, **+** to add.
-- **Handle** above the controls (phone upright): drag it up for more room, down for less; the scopes and timeline move with it, the picture stays behind. Double tap: back.
+- **Handle** above the controls (phone upright): drag it up for more room, down for less; the scopes and timeline move with it, the picture keeps its size (pinch it smaller to see all of it). Double tap: back.
 - **Tools** of the open group. Tap ? for an explanation.
 - **Groups** at the bottom: on the left what changes **only the open node**: *Colour* (Wheels, Curves, Log, HDR, Warper, Mixer), *Select* (Masks, Tracking, Qualifier), *Effects* (LUT, Blur, Film & lens). On the right what belongs to **the whole clip**: *Nodes* (the tree), *Looks* (versions and looks), *Clip* (Input, Crop). Each group remembers its last tool.
 

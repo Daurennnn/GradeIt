@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.4
+
+- Fixed a black band above the controls after they were pushed down: the zoomed picture now reaches their top edge
+- With the controls pulled up, pinch to shrink the picture until all of it fits above them
+
 ## 0.9.3
 
 - **Zoom fills the black borders**: a magnified picture grows into the space around it instead of staying inside its first frame
