@@ -135,34 +135,105 @@ class CurveView(ctx: Context) : View(ctx) {
 }
 
 /**
- * The colour warper: all colours on a disc (hue around, saturation outwards) with a net of handles. Dragging a handle moves the colours around it
- * towards the finger; colours further away follow less.
+ * The colour warper: all colours on a disc with a net of handles, turned like the vectorscope (a hue sits at the same angle on both;
+ * saturation goes outwards). Moving a handle moves the colours around it; colours further away follow less.
+ * Tools: choose several handles, move or rotate them, or push them with a soft brush.
  */
 class WarpView(ctx: Context) : View(ctx) {
+    /** What the finger does on the disc. */
+    enum class Tool(val label: String) { SELECT("Select"), MOVE("Move"), PUSH("Push") }
+    companion object {
+        /** Chosen tool, "rotate around the centre" and brush size (share of the disc's radius), kept while the app runs. */
+        var tool = Tool.MOVE; var rotate = false; var brush = .4f
+        private const val N = 720; private const val TURN = 2 * Math.PI
+        /** Angle on the vectorscope of each hue, counter-clockwise from the right, growing steadily. */
+        private val angles: DoubleArray by lazy {
+            val a = DoubleArray(N + 1); val hsv = floatArrayOf(0f, 1f, 1f)
+            for (i in 0..N) { hsv[0] = 360f * (i % N) / N; val c = Color.HSVToColor(hsv); val r = Color.red(c) / 255.0; val g = Color.green(c) / 255.0; val b = Color.blue(c) / 255.0; val l = .2126 * r + .7152 * g + .0722 * b
+                var v = Math.atan2((r - l) / 1.5748, (b - l) / 1.8556); if (i > 0) while (v < a[i - 1] - Math.PI) v += TURN; a[i] = v }
+            a
+        }
+        /** Angle on the disc of a hue (0..1). */
+        fun angle(h: Float): Double { val x = (h - kotlin.math.floor(h)) * N.toDouble(); val i = x.toInt().coerceIn(0, N - 1); return angles[i] + (angles[i + 1] - angles[i]) * (x - i) }
+        /** Hue (0..1) at an angle of the disc. */
+        fun hue(angle: Double): Float { var v = angle; while (v < angles[0]) v += TURN; while (v >= angles[0] + TURN) v -= TURN; var lo = 0; var hi = N
+            while (hi - lo > 1) { val m = (lo + hi) / 2; if (angles[m] <= v) lo = m else hi = m }
+            val span = angles[hi] - angles[lo]; return ((lo + if (span > 1e-9) (v - angles[lo]) / span else 0.0) / N).toFloat() }
+    }
     var warp: ArrayList<FloatArray> = ArrayList(); var onChange: (() -> Unit)? = null; var onDone: (() -> Unit)? = null; /** The chosen points of the picture. */
     var marks: List<Mark> = emptyList(); set(v) { field = v; invalidate() }
     /** Colours of the picture, as hue and saturation */ var cloud: FloatArray? = null; set(v) { field = v; invalidate() }
-    private val p = Paint(Paint.ANTI_ALIAS_FLAG); private var disc: Bitmap? = null; private var r = 0f; private var cx = 0f; private var cy = 0f; private var at: FloatArray? = null; private var lx = 0f; private var ly = 0f; private val taps = Taps(); private var moved = false
+    private val p = Paint(Paint.ANTI_ALIAS_FLAG); private var disc: Bitmap? = null; private var r = 0f; private var cx = 0f; private var cy = 0f
     private val handles = (0 until 12).flatMap { h -> listOf(.4f, .8f).map { floatArrayOf(h / 12f, it) } }
+    private val chosen = HashSet<FloatArray>()
+    private var at: FloatArray? = null; private var dx = 0f; private var dy = 0f; private var fx = 0f; private var fy = 0f; private var moved = false; private var down = false; private val taps = Taps()
+    /** The handles being moved, where they were when the finger came down (disc units, y up) and how strongly they follow. */
+    private var held: List<Triple<FloatArray, FloatArray, Float>> = emptyList()
     /** Shows the handles of a node. */
-    fun show(l: ArrayList<FloatArray>) { warp = l; at = null; invalidate() }
-    override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) { r = min(w, h) / 2f - dp(10f); cx = w / 2f; cy = h / 2f; val n = 160; val px = IntArray(n * n); for (y in 0 until n) for (x in 0 until n) { val a = (x - n / 2f) / (n / 2f); val b = (n / 2f - y) / (n / 2f); val s = hypot(a, b); if (s <= 1f) px[y * n + x] = Color.HSVToColor(150, floatArrayOf(((Math.toDegrees(Math.atan2(b.toDouble(), a.toDouble())) + 360) % 360).toFloat(), s, .72f)) }; disc = Bitmap.createBitmap(px, n, n, Bitmap.Config.ARGB_8888) }
+    fun show(l: ArrayList<FloatArray>) { warp = l; at = null; chosen.clear(); invalidate() }
+    override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) { r = min(w, h) / 2f - dp(10f); cx = w / 2f; cy = h / 2f; val n = 160; val px = IntArray(n * n); for (y in 0 until n) for (x in 0 until n) { val a = (x - n / 2f) / (n / 2f); val b = (n / 2f - y) / (n / 2f); val s = hypot(a, b); if (s <= 1f) px[y * n + x] = Color.HSVToColor(150, floatArrayOf(hue(Math.atan2(b.toDouble(), a.toDouble())) * 360f % 360f, s, .72f)) }; disc = Bitmap.createBitmap(px, n, n, Bitmap.Config.ARGB_8888) }
     /** Place of a colour on the disc. */
-    private fun pos(h: Float, s: Float): PointF { val a = h * 2 * Math.PI; return PointF(cx + (Math.cos(a) * s * r).toFloat(), cy - (Math.sin(a) * s * r).toFloat()) }
-    /** Where a colour goes now. */
-    private fun moved(h: Float, s: Float): PointF { val w = warp.firstOrNull { it[0] == h && it[1] == s } ?: return pos(h, s); return pos(h + w[2], (s * w[3]).coerceIn(0f, 1.15f)) }
+    private fun pos(h: Float, s: Float): PointF { val a = angle(h); return PointF(cx + (Math.cos(a) * s * r).toFloat(), cy - (Math.sin(a) * s * r).toFloat()) }
+    private fun entry(h: FloatArray) = warp.firstOrNull { it[0] == h[0] && it[1] == h[1] }
+    /** Where a handle is now. */
+    private fun now(h: FloatArray): PointF { val w = entry(h) ?: return pos(h[0], h[1]); return pos(h[0] + w[2], (h[1] * w[3]).coerceIn(0f, 1.15f)) }
+    /** Puts a handle at a place given in disc units. */
+    private fun place(h: FloatArray, x: Float, y: Float) {
+        val s = hypot(x, y).coerceIn(.02f, 1.1f); var d = hue(Math.atan2(y.toDouble(), x.toDouble())) - h[0]; while (d > .5f) d -= 1; while (d < -.5f) d += 1
+        val w = entry(h) ?: floatArrayOf(h[0], h[1], 0f, 1f, 0f).also { warp.add(it) }; w[2] = d.coerceIn(-.45f, .45f); w[3] = (s / h[1]).coerceIn(0f, 2f)
+    }
     override fun onDraw(c: Canvas) {
-        disc?.let { c.drawBitmap(it, null, RectF(cx - r, cy - r, cx + r, cy + r), p.apply { color = Color.WHITE; isFilterBitmap = true }) }; cloud?.let { q -> p.color = 0x50FFFFFF; var i = 0; while (i + 1 < q.size) { val z = pos(q[i], q[i + 1]); c.drawCircle(z.x, z.y, dp(.9f), p); i += 2 } }
-        p.strokeWidth = dp(1f); p.color = 0x70FFFFFF; for (k in 0 until 12) { val a = moved(k / 12f, .4f); val b = moved(k / 12f, .8f); val a2 = moved((k + 1) % 12 / 12f, .4f); val b2 = moved((k + 1) % 12 / 12f, .8f); c.drawLine(cx, cy, a.x, a.y, p); c.drawLine(a.x, a.y, b.x, b.y, p); c.drawLine(a.x, a.y, a2.x, a2.y, p); c.drawLine(b.x, b.y, b2.x, b2.y, p) }
-        for (h in handles) { val z = moved(h[0], h[1]); val on = warp.any { it[0] == h[0] && it[1] == h[1] }; p.color = 0xFF101010.toInt(); c.drawCircle(z.x, z.y, dp(5.5f), p); p.color = if (h === at || on) Theme.accent else Color.WHITE; c.drawCircle(z.x, z.y, dp(4f), p) }
+        disc?.let { c.drawBitmap(it, null, RectF(cx - r, cy - r, cx + r, cy + r), p.apply { style = Paint.Style.FILL; color = Color.WHITE; isFilterBitmap = true }) }; cloud?.let { q -> p.color = 0x50FFFFFF; var i = 0; while (i + 1 < q.size) { val z = pos(q[i], q[i + 1]); c.drawCircle(z.x, z.y, dp(.9f), p); i += 2 } }
+        p.strokeWidth = dp(1f); p.color = 0x70FFFFFF; val n = handles.map { now(it) }; for (k in 0 until 12) { val a = n[k * 2]; val b = n[k * 2 + 1]; val a2 = n[(k + 1) % 12 * 2]; val b2 = n[(k + 1) % 12 * 2 + 1]; c.drawLine(cx, cy, a.x, a.y, p); c.drawLine(a.x, a.y, b.x, b.y, p); c.drawLine(a.x, a.y, a2.x, a2.y, p); c.drawLine(b.x, b.y, b2.x, b2.y, p) }
+        handles.forEachIndexed { i, h -> val z = n[i]; val on = entry(h) != null
+            if (h in chosen) { p.color = Color.WHITE; c.drawCircle(z.x, z.y, dp(8.5f), p) }
+            p.color = 0xFF101010.toInt(); c.drawCircle(z.x, z.y, dp(5.5f), p); p.color = if (h === at || on || h in chosen) Theme.accent else Color.WHITE; c.drawCircle(z.x, z.y, dp(4f), p) }
         for (q in marks) { val hsv = FloatArray(3); Color.RGBToHSV((q.r * 255).toInt(), (q.g * 255).toInt(), (q.b * 255).toInt(), hsv); val z = pos(hsv[0] / 360f, hsv[1]); Marks.ring(c, z.x, z.y, q.n, dp(5f)) }
+        p.style = Paint.Style.STROKE; p.strokeWidth = dp(1.5f); p.color = 0xE0FFFFFF.toInt()
+        if (tool == Tool.PUSH) { val x = if (down) fx else cx; val y = if (down) fy else cy; c.drawCircle(x, y, brush * r, p); p.color = 0x70FFFFFF; c.drawCircle(x, y, brush * r * CORE, p) }
+        if (tool == Tool.SELECT && down && moved) c.drawRect(min(dx, fx), min(dy, fy), maxOf(dx, fx), maxOf(dy, fy), p)
+        p.style = Paint.Style.FILL
+    }
+    /** Share of the brush in which handles follow the finger fully. */
+    private val CORE = .35f
+    private fun nearest(x: Float, y: Float) = handles.minByOrNull { val z = now(it); hypot(z.x - x, z.y - y) }?.takeIf { val z = now(it); hypot(z.x - x, z.y - y) < dp(30f) }
+    private fun unit(h: FloatArray): FloatArray { val z = now(h); return floatArrayOf((z.x - cx) / r, (cy - z.y) / r) }
+    /** Which handles a drag takes along. */
+    private fun grab(x: Float, y: Float) {
+        held = when (tool) {
+            Tool.SELECT -> emptyList()
+            Tool.MOVE -> { val g = at
+                val set: Collection<FloatArray> = if (g != null) { if (g in chosen) chosen else if (rotate && chosen.isNotEmpty()) chosen else listOf(g) } else if (chosen.isNotEmpty()) chosen else if (rotate) handles else emptyList()
+                set.map { Triple(it, unit(it), 1f) } }
+            Tool.PUSH -> handles.mapNotNull { h -> val z = now(h); val d = hypot(z.x - x, z.y - y) / (brush * r); if (d >= 1f) null else { val t = ((d - CORE) / (1 - CORE)).coerceIn(0f, 1f); Triple(h, unit(h), 1 - t * t * (3 - 2 * t)) } }
+        }
+    }
+    /** Moves the held handles to follow the finger. */
+    private fun drag(x: Float, y: Float) {
+        val mx = (x - dx) / r; val my = (dy - y) / r
+        if (held.isEmpty()) return
+        if (tool == Tool.MOVE && rotate) { val turn = Math.atan2((cy - y).toDouble(), (x - cx).toDouble()) - Math.atan2((cy - dy).toDouble(), (dx - cx).toDouble())
+            for ((h, v, _) in held) { val a = Math.atan2(v[1].toDouble(), v[0].toDouble()) + turn; val s = hypot(v[0], v[1]); place(h, (Math.cos(a) * s).toFloat(), (Math.sin(a) * s).toFloat()) } }
+        else if (tool == Tool.MOVE && held.size == 1 && held[0].first === at) place(held[0].first, (x - cx) / r, (cy - y) / r)
+        else for ((h, v, k) in held) place(h, v[0] + mx * k, v[1] + my * k)
     }
     override fun onTouchEvent(e: MotionEvent): Boolean {
         when (e.actionMasked) {
-            MotionEvent.ACTION_DOWN -> { at = handles.minByOrNull { val z = moved(it[0], it[1]); hypot(z.x - e.x, z.y - e.y) }?.takeIf { val z = moved(it[0], it[1]); hypot(z.x - e.x, z.y - e.y) < dp(30f) }; lx = e.x; ly = e.y; moved = false; if (at != null) parent.requestDisallowInterceptTouchEvent(true); invalidate(); return at != null }
-            MotionEvent.ACTION_MOVE -> at?.let { h -> if (!moved && hypot(e.x - lx, e.y - ly) > dp(5f)) { moved = true }; if (moved) { var w = warp.firstOrNull { it[0] == h[0] && it[1] == h[1] }; if (w == null) { w = floatArrayOf(h[0], h[1], 0f, 1f, 0f); warp.add(w) }; val x = (e.x - cx) / r; val y = (cy - e.y) / r; val s = hypot(x, y).coerceIn(.02f, 1.1f); var d = (Math.atan2(y.toDouble(), x.toDouble()) / 2 / Math.PI).toFloat() - h[0]; while (d > .5f) d -= 1; while (d < -.5f) d += 1; w[2] = d.coerceIn(-.45f, .45f); w[3] = (s / h[1]).coerceIn(0f, 2f); onChange?.invoke(); invalidate() } }
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { val h = at; if (!moved && h != null && taps.up(e, dp(30f))) { warp.removeAll { it[0] == h[0] && it[1] == h[1] }; onChange?.invoke(); onDone?.invoke() } else if (moved) onDone?.invoke(); invalidate() }
+            MotionEvent.ACTION_DOWN -> {
+                at = nearest(e.x, e.y); if (at == null && hypot(e.x - cx, e.y - cy) > r + dp(8f)) return false
+                dx = e.x; dy = e.y; fx = e.x; fy = e.y; moved = false; down = true; grab(e.x, e.y); parent.requestDisallowInterceptTouchEvent(true); invalidate() }
+            MotionEvent.ACTION_MOVE -> { fx = e.x; fy = e.y; if (!moved && hypot(e.x - dx, e.y - dy) > dp(5f)) moved = true
+                if (moved && held.isNotEmpty()) { drag(e.x, e.y); onChange?.invoke() }; invalidate() }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { val h = at; val up = e.actionMasked == MotionEvent.ACTION_UP; down = false
+                if (tool == Tool.SELECT && up) { if (moved) handles.filter { val z = now(it); z.x >= min(dx, fx) && z.x <= maxOf(dx, fx) && z.y >= min(dy, fy) && z.y <= maxOf(dy, fy) }.forEach { chosen.add(it) } else if (h == null) chosen.clear() else if (!chosen.remove(h)) chosen.add(h) }
+                else if (tool == Tool.MOVE && up && !moved && h != null && taps.up(e, dp(30f))) { warp.removeAll { it[0] == h[0] && it[1] == h[1] }; onChange?.invoke(); onDone?.invoke() }
+                else if (moved && held.isNotEmpty()) { warp.removeAll { kotlin.math.abs(it[2]) < 1e-4f && kotlin.math.abs(it[3] - 1) < 1e-3f && it[4] == 0f }; onDone?.invoke() }
+                at = null; held = emptyList(); invalidate() }
         }
         return true
     }
+    /** Lets go of the chosen handles. */
+    fun unselect() { chosen.clear(); invalidate() }
+    /** The chosen handles are kept when the tool changes. */
+    fun setTool(t: Tool) { tool = t; invalidate() }
 }
