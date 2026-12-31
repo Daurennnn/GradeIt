@@ -32,7 +32,7 @@ From top to bottom:
   - Pinch to change the scale, from the whole clip to single frames; double tap for near and far. Up close it clicks for every frame and stops on whole ones.
   - Drag the two edges to set the in and out point. Diamonds are keyframes, the thin line below shows which part of the clip you see.
   - Tap the time for single frames, in and out points, repeating and keyframes.
-- **Scopes**: tap one to change, enlarge or remove it; **+** adds one, up to four.
+- **Scopes**: tap one to change, enlarge or remove it; **+** adds one, up to four; **Hide** puts them all away at once, and **Show scopes** brings the same set back.
 - **Nodes** (only with tools for a node): tap to select, hold for more, **+** to add.
 - **Handle** above the controls (phone upright): drag it up for more room, down for less; the scopes and timeline move with it, the picture keeps its size (pinch it smaller to see all of it). Double tap: back.
 - **Tools** of the open group. Tap ? for an explanation.
@@ -42,6 +42,8 @@ Held sideways, the picture is on the left and the controls on the right.
 
 **Sliders**: drag; double tap = back to the start; hold = type a number; move your finger far above or below the line while dragging = ten times finer.
 **Wheels**: the ball tints, the dial below makes darker or brighter. Both move slowly and relative to your finger, so you don't have to hit the ball.
+
+**⋮ → Open in full screen** shows only the graded picture; tap to hide or show the buttons, ✕ or Back returns.
 
 **◧ Compare and view**: before | after with a movable line, before above after, another clip beside this one, false colour, clipping warning, scopes on or off.
 

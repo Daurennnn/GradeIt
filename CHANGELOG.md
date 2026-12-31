@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.6
+
+- **⋮ → Open in full screen**: only the graded picture, with play for videos
+- **Hide** beside the scopes puts all of them away at once; **Show scopes** brings the same set back
+
 ## 0.9.5
 
 - **Export for DaVinci Resolve**: one .zip with the original clips, a LUT of each grade, a timeline and a script that builds the project (Export → What → DaVinci Resolve)
