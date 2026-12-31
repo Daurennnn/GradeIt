@@ -30,6 +30,8 @@ class Prefs(ctx: Context) {
     var proxySize: Int get() = gi("proxySize", 720); set(v) = si("proxySize", v)
     /** Videos with more lines than this get a proxy by themselves; 0 = never. */
     var autoProxy: Int get() = gi("autoProxy", 0); set(v) = si("autoProxy", v)
+    /** How far up (dp) the top edge of the editor's controls was pulled; below 0 = pushed down. */
+    var lift: Float get() = gf("lift", 0f); set(v) = sf("lift", v)
     // Scopes: which ones are open, by number, and how
     var scopes: String get() = gs("scopes", "0,4")!!; set(v) = ss("scopes", v)
     var scopesOn: Boolean get() = gb("scopesOn", true); set(v) = sb("scopesOn", v)
