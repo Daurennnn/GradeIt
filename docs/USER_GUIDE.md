@@ -26,7 +26,7 @@ Hold the picture to see it before the grade. Everything can be undone. Your file
 From top to bottom:
 
 - **Bar**: back, undo, redo, **◧** compare and view, **⋮** more, Export.
-- **Picture**: pinch to magnify, drag to move, double tap to fit. Hold: before the grade. Tap: place a point (see *Points*).
+- **Picture**: pinch to magnify (the picture grows into the black borders), drag to move, double tap to fit. Hold: before the grade. Tap: place a point (see *Points*).
 - **Time line** (videos): the white line in the middle is the moment you see, the film moves under it.
   - Drag or throw the film, or tap a place to go there.
   - Pinch to change the scale, from the whole clip to single frames; double tap for near and far. Up close it clicks for every frame and stops on whole ones.

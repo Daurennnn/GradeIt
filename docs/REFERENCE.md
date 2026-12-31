@@ -343,19 +343,23 @@ this file, improve the comment in the code instead. For the ideas behind it, rea
 
 ## Overlay.kt
 
-- [`class Overlay(ctx: Context) : View(ctx)`](../app/src/main/java/com/gradeit/ui/Overlay.kt#L20): Lies over the picture: handles of the power window, the crop frame, the picker, the comparison line. Two fingers zoom and move the picture; holding one finger still shows the picture without the grade.
-  - [`class Mode`](../app/src/main/java/com/gradeit/ui/Overlay.kt#L22): What touching the picture does.
-  - [`sx(x: Float)`](../app/src/main/java/com/gradeit/ui/Overlay.kt#L40): Place on the screen of a point of the picture (0..1).
-  - [`line(c: Canvas, q: Path, color: Int = Theme.accent)`](../app/src/main/java/com/gradeit/ui/Overlay.kt#L50): Draws a line with a dark edge, visible on any picture.
-  - [`dot(c: Canvas, x: Float, y: Float, on: Boolean = false)`](../app/src/main/java/com/gradeit/ui/Overlay.kt#L52): Draws a handle.
-  - [`handles(w: Win): List<PointF>`](../app/src/main/java/com/gradeit/ui/Overlay.kt#L54): Handles of a window on the screen: right, bottom, turn, softness.
-  - [`window(c: Canvas, w: Win)`](../app/src/main/java/com/gradeit/ui/Overlay.kt#L57): Draws a window: outline, soft edge, handles.
-  - [`crop(c: Canvas)`](../app/src/main/java/com/gradeit/ui/Overlay.kt#L63): Draws the crop frame.
-  - [`markAt(x: Float, y: Float)`](../app/src/main/java/com/gradeit/ui/Overlay.kt#L69): The point under the finger, -1 = none.
-  - [`tap(e: MotionEvent)`](../app/src/main/java/com/gradeit/ui/Overlay.kt#L82): A short touch.
-  - [`grab(x: Float, y: Float): Int`](../app/src/main/java/com/gradeit/ui/Overlay.kt#L87): What lies under the finger: 0 nothing, 1 the whole thing, 10 + n = handle n, 2.. = crop edges.
-  - [`drag(x: Float, y: Float)`](../app/src/main/java/com/gradeit/ui/Overlay.kt#L92): Moving a handle, a window or the crop frame.
-  - [`fit(k: Int = 2)`](../app/src/main/java/com/gradeit/ui/Overlay.kt#L105): Keeps the chosen shape of the crop.
+- [`class Overlay(ctx: Context) : View(ctx)`](../app/src/main/java/com/gradeit/ui/Overlay.kt#L21): Lies over the picture: handles of the power window, the crop frame, the picker, the comparison line. Two fingers zoom and move the picture; holding one finger still shows the picture without the grade.
+  - [`class Mode`](../app/src/main/java/com/gradeit/ui/Overlay.kt#L23): What touching the picture does.
+  - [`room(pw: Int, ph: Int, rw: Int, rh: Int)`](../app/src/main/java/com/gradeit/ui/Overlay.kt#L46): Sets the sizes; [size] then tells how large the picture's views have to be.
+  - [`size(): Pair<Int, Int>`](../app/src/main/java/com/gradeit/ui/Overlay.kt#L48): Size of the picture on the screen at this magnification.
+  - [`like(o: Overlay)`](../app/src/main/java/com/gradeit/ui/Overlay.kt#L50): Takes over how another overlay was magnified.
+  - [`frame()`](../app/src/main/java/com/gradeit/ui/Overlay.kt#L52): Works out the visible part of the picture from the magnification and the middle.
+  - [`sx(x: Float)`](../app/src/main/java/com/gradeit/ui/Overlay.kt#L54): Place on the screen of a point of the picture (0..1).
+  - [`line(c: Canvas, q: Path, color: Int = Theme.accent)`](../app/src/main/java/com/gradeit/ui/Overlay.kt#L64): Draws a line with a dark edge, visible on any picture.
+  - [`dot(c: Canvas, x: Float, y: Float, on: Boolean = false)`](../app/src/main/java/com/gradeit/ui/Overlay.kt#L66): Draws a handle.
+  - [`handles(w: Win): List<PointF>`](../app/src/main/java/com/gradeit/ui/Overlay.kt#L68): Handles of a window on the screen: right, bottom, turn, softness.
+  - [`window(c: Canvas, w: Win)`](../app/src/main/java/com/gradeit/ui/Overlay.kt#L71): Draws a window: outline, soft edge, handles.
+  - [`crop(c: Canvas)`](../app/src/main/java/com/gradeit/ui/Overlay.kt#L77): Draws the crop frame.
+  - [`markAt(x: Float, y: Float)`](../app/src/main/java/com/gradeit/ui/Overlay.kt#L83): The point under the finger, -1 = none.
+  - [`tap(e: MotionEvent)`](../app/src/main/java/com/gradeit/ui/Overlay.kt#L98): A short touch.
+  - [`grab(x: Float, y: Float): Int`](../app/src/main/java/com/gradeit/ui/Overlay.kt#L103): What lies under the finger: 0 nothing, 1 the whole thing, 10 + n = handle n, 2.. = crop edges.
+  - [`drag(x: Float, y: Float)`](../app/src/main/java/com/gradeit/ui/Overlay.kt#L108): Moving a handle, a window or the crop frame.
+  - [`fit(k: Int = 2)`](../app/src/main/java/com/gradeit/ui/Overlay.kt#L121): Keeps the chosen shape of the crop.
 
 # Grading engine (engine/)
 

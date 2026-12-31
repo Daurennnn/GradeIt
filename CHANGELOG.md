@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.3
+
+- **Zoom fills the black borders**: a magnified picture grows into the space around it instead of staying inside its first frame
+
 ## 0.9.2
 
 - **Resize the controls**: drag the handle on their top edge. The scopes move with it, the picture keeps its size behind. Double tap the handle to set it back
