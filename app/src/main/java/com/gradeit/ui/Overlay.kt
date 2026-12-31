@@ -42,8 +42,10 @@ class Overlay(ctx: Context) : View(ctx) {
     var zoom = 1f; private var cx = .5f; private var cy = .5f
     /** Fitted size of the picture and size of the room around it, in pixels. */
     private var baseW = 0; private var baseH = 0; private var roomW = 0; private var roomH = 0
+    /** Furthest the picture can be shrunk: as far as it takes to fit whole into a room lower than it is. */
+    private fun least() = if (baseH > 0 && roomH > 0) min(1f, roomH.toFloat() / baseH) else 1f
     /** Sets the sizes; [size] then tells how large the picture's views have to be. */
-    fun room(pw: Int, ph: Int, rw: Int, rh: Int) { baseW = pw; baseH = ph; roomW = rw; roomH = rh; frame() }
+    fun room(pw: Int, ph: Int, rw: Int, rh: Int) { baseW = pw; baseH = ph; roomW = rw; roomH = rh; zoom = max(zoom, least()); frame() }
     /** Size of the picture on the screen at this magnification. */
     fun size(): Pair<Int, Int> = min(roomW, (baseW * zoom).roundToInt()) to min(roomH, (baseH * zoom).roundToInt())
     /** Takes over how another overlay was magnified. */
@@ -84,7 +86,7 @@ class Overlay(ctx: Context) : View(ctx) {
     private val hold = Runnable { if (!moved && !two && (mode == Mode.VIEW || mode == Mode.SPLIT || mode == Mode.WINDOW && sub == 0)) { val i = markAt(dx, dy); buzz(HapticFeedbackConstants.LONG_PRESS); if (i >= 0) { removed = true; onUnmark?.invoke(i) } else { held = true; onHold?.invoke(true) } } }
     override fun onTouchEvent(e: MotionEvent): Boolean {
         if (e.pointerCount >= 2) { removeCallbacks(hold); val a = hypot(e.getX(0) - e.getX(1), e.getY(0) - e.getY(1)); val x = (e.getX(0) + e.getX(1)) / 2; val y = (e.getY(0) + e.getY(1)) / 2
-            if (!two || e.actionMasked == MotionEvent.ACTION_POINTER_DOWN) { two = true; dist = a; mx = x; my = y; if (sub != 0) { sub = 0; onDone?.invoke() } } else if (e.actionMasked == MotionEvent.ACTION_MOVE) { val z = (zoom * a / max(1f, dist)).coerceIn(1f, 20f)
+            if (!two || e.actionMasked == MotionEvent.ACTION_POINTER_DOWN) { two = true; dist = a; mx = x; my = y; if (sub != 0) { sub = 0; onDone?.invoke() } } else if (e.actionMasked == MotionEvent.ACTION_MOVE) { val z = (zoom * a / max(1f, dist)).coerceIn(least(), 20f)
                 // Measured from the middle of the room, which stays put while the picture's views grow.
                 val ox = left - roomW / 2f; val oy = top - roomH / 2f; cx += (mx + ox) / (baseW * zoom) - (x + ox) / (baseW * z); cy += (my + oy) / (baseH * zoom) - (y + oy) / (baseH * z); zoom = z; frame(); dist = a; mx = x; my = y; onView?.invoke() }; return true }
         when (e.actionMasked) {
@@ -98,7 +100,7 @@ class Overlay(ctx: Context) : View(ctx) {
     private fun tap(e: MotionEvent) { val w = win; val twice = taps.up(e, dp(30f))
         if (mode == Mode.DRAW && w != null) { w.pts.add(floatArrayOf((ux(e.x) - w.x) * width / height * view[3] / view[2], uy(e.y) - w.y)); onWin?.invoke(); onDone?.invoke() }
         else if (mode == Mode.WINDOW && w != null && w.shape >= Shape.POLYGON && twice && w.pts.size > 3) { val i = handles(w).indices.minByOrNull { hypot(handles(w)[it].x - e.x, handles(w)[it].y - e.y) } ?: return; w.pts.removeAt(i); onWin?.invoke(); onDone?.invoke() }
-        else if (twice) { waits = false; removeCallbacks(place); if (zoom > 1f) { zoom = 1f; cx = .5f; cy = .5f } else { cx = ux(e.x); cy = uy(e.y); zoom = 1 / .35f }; frame(); onView?.invoke() } else if (mode == Mode.VIEW || mode == Mode.SPLIT) { removeCallbacks(place); place.run(); waitX = ux(e.x); waitY = uy(e.y); waits = true; postDelayed(place, 330) } else onTap?.invoke() }
+        else if (twice) { waits = false; removeCallbacks(place); if (zoom != 1f) { zoom = 1f; cx = .5f; cy = .5f } else { cx = ux(e.x); cy = uy(e.y); zoom = 1 / .35f }; frame(); onView?.invoke() } else if (mode == Mode.VIEW || mode == Mode.SPLIT) { removeCallbacks(place); place.run(); waitX = ux(e.x); waitY = uy(e.y); waits = true; postDelayed(place, 330) } else onTap?.invoke() }
     /** What lies under the finger: 0 nothing, 1 the whole thing, 10 + n = handle n, 2.. = crop edges. */
     private fun grab(x: Float, y: Float): Int = when (mode) {
         Mode.WINDOW -> { val w = win; if (w == null) 0 else { val h = handles(shown ?: w); val i = h.indices.minByOrNull { hypot(h[it].x - x, h[it].y - y) }; if (i != null && hypot(h[i].x - x, h[i].y - y) < dp(24f)) 10 + i else { val r = if (w.shape >= Shape.POLYGON) (w.pts.maxOfOrNull { hypot(it[0], it[1]) } ?: 0f) else max(w.w, w.h); if (w.shape == Shape.GRADIENT || hypot(sx(w.x) - x, sy(w.y) - y) < max(dp(30f), r * unit)) 1 else 0 } } }
@@ -108,7 +110,7 @@ class Overlay(ctx: Context) : View(ctx) {
     private fun drag(x: Float, y: Float) {
         if (mode == Mode.SPLIT) { split = (if (vertical) y / height else x / width).coerceIn(0f, 1f); onSplit?.invoke(); return }
         if (mode == Mode.PICK) { onPick?.invoke(ux(x), uy(y), false); return }
-        if (sub == 0 || mode == Mode.VIEW) { if (zoom > 1f && baseW > 0) { cx -= (x - lx) / (baseW * zoom); cy -= (y - ly) / (baseH * zoom); frame(); onView?.invoke() }; return }
+        if (sub == 0 || mode == Mode.VIEW) { if ((view[2] < .999f || view[3] < .999f) && baseW > 0) { cx -= (x - lx) / (baseW * zoom); cy -= (y - ly) / (baseH * zoom); frame(); onView?.invoke() }; return }
         val ex = (x - lx) / width * view[2]; val ey = (y - ly) / height * view[3]
         if (mode == Mode.CROP) { val g = geo!!; if (sub == 1) { val w = g.r - g.l; val h = g.b - g.t; g.l = (g.l + ex).coerceIn(0f, 1 - w); g.t = (g.t + ey).coerceIn(0f, 1 - h); g.r = g.l + w; g.b = g.t + h } else { val k = sub - 100; if (k and 1 != 0) g.l = (g.l + ex).coerceIn(0f, g.r - .05f); if (k and 2 != 0) g.r = (g.r + ex).coerceIn(g.l + .05f, 1f); if (k and 4 != 0) g.t = (g.t + ey).coerceIn(0f, g.b - .05f); if (k and 8 != 0) g.b = (g.b + ey).coerceIn(g.t + .05f, 1f); fit(k) }; onWin?.invoke(); return }
         val w = win ?: return; val a = Math.toRadians(-w.rot.toDouble()); fun local(px: Float, py: Float): PointF { val u = (px - sx(w.x)) / unit; val v = (py - sy(w.y)) / unit; return PointF((u * cos(a) - v * sin(a)).toFloat(), (u * sin(a) + v * cos(a)).toFloat()) }

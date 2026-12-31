@@ -78,14 +78,17 @@ class EditorActivity : Activity(), Stage.Listener, Desk {
         nodes = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(0, 0, dp(8f).toInt(), 0) }; strip = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(nodes, FrameLayout.LayoutParams(-2, -1)); setPadding(dp(8f).toInt(), 0, 0, 0) }; right.addView(strip, LinearLayout.LayoutParams(-1, dp(Tok.TOUCH).toInt()))
         tabs = LinearLayout(this).apply { setBackgroundColor(Theme.surface) }; right.addView(tabs, LinearLayout.LayoutParams(-1, dp(Tok.TOUCH).toInt())); groups = LinearLayout(this).apply { setBackgroundColor(Theme.surface) }; body = FrameLayout(this).apply { setBackgroundColor(Tok.PANEL) }; right.addView(body, LinearLayout.LayoutParams(-1, 0, 1f)); right.addView(groups, LinearLayout.LayoutParams(-1, dp(68f).toInt()))
         if (wide) { root.addView(left, LinearLayout.LayoutParams(0, -1, 1.25f)); root.addView(right, LinearLayout.LayoutParams(0, -1, 1f)) }
-        else { val area = FrameLayout(this); area.addView(box, FrameLayout.LayoutParams(-1, hPic, Gravity.TOP)); area.addView(sheet, FrameLayout.LayoutParams(-1, -1).apply { topMargin = max(0, hPic - dp(prefs.lift).toInt()) }); root.addView(area, LinearLayout.LayoutParams(-1, 0, 1f)) }
+        else { val area = FrameLayout(this); home = hPic; val top = max(0, hPic - dp(prefs.lift).toInt()); area.addView(box, FrameLayout.LayoutParams(-1, max(dp(40f).toInt(), top), Gravity.TOP)); area.addView(sheet, FrameLayout.LayoutParams(-1, -1).apply { topMargin = top }); root.addView(area, LinearLayout.LayoutParams(-1, 0, 1f)) }
         root.fitsSystemWindows = true; setContentView(root); fillNodes(); fillTabs(); again(); marks(); info.text = if (ready) facts() else "Reading …"; tell()
     }
+    /** Height the picture is fitted to when the phone is upright; its size stays when the sheet moves. */
+    private var home = 0
     /** The handle on the top edge of the sheet: drag it to make the controls taller or lower (the picture stays as it is), double tap to set it back. */
     private fun grip(sheet: View, home: Int): View = object : View(this) {
         private val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG); private var from = 0f; private var start = 0; private var moved = false; private val taps = Taps()
         override fun onDraw(c: android.graphics.Canvas) { p.color = Tok.FAINT; c.drawRoundRect(width / 2f - dp(22f), height / 2f - dp(2f), width / 2f + dp(22f), height / 2f + dp(2f), dp(2f), dp(2f), p) }
-        private fun to(top: Int) { val l = sheet.layoutParams as FrameLayout.LayoutParams; val whole = (sheet.parent as View).height; l.topMargin = top.coerceIn(0, max(home, whole - dp(220f).toInt())); sheet.layoutParams = l; prefs.lift = (home - l.topMargin) / resources.displayMetrics.density }
+        private fun to(top: Int) { val l = sheet.layoutParams as FrameLayout.LayoutParams; val whole = (sheet.parent as View).height; l.topMargin = top.coerceIn(0, max(home, whole - dp(220f).toInt())); sheet.layoutParams = l; box.layoutParams = box.layoutParams.apply { height = max(dp(40f).toInt(), l.topMargin) }        // the picture's room ends at the sheet
+            prefs.lift = (home - l.topMargin) / resources.displayMetrics.density }
         override fun onTouchEvent(e: android.view.MotionEvent): Boolean {
             when (e.actionMasked) {
                 android.view.MotionEvent.ACTION_DOWN -> { from = e.rawY; start = (sheet.layoutParams as FrameLayout.LayoutParams).topMargin; moved = false }
@@ -102,7 +105,7 @@ class EditorActivity : Activity(), Stage.Listener, Desk {
     /** The scopes that are shown, from the settings. */
     private fun kinds() = prefs.scopes.split(',').mapNotNull { it.toIntOrNull()?.let { i -> Scope.values().getOrNull(i) } }.ifEmpty { listOf(Scope.WAVE) }.take(4)
     /** Gives the picture the largest area with the right shape. */
-    private fun fit() { val (gw, gh) = if (tool == Tool.CROP) cropFull() else clip.geo.size(clip.w, clip.h); pw = gw; ph = gh; val w = box.width; val h = box.height; if (w == 0 || h == 0) return; val k = min(w.toFloat() / pw, h.toFloat() / ph); over.room(max(2, (pw * k).roundToInt()), max(2, (ph * k).roundToInt()), w, h); val (lw, lh) = over.size(); for (v in listOf<View>(tex, over)) if (v.layoutParams.width != lw || v.layoutParams.height != lh) v.layoutParams = FrameLayout.LayoutParams(lw, lh, Gravity.CENTER) }
+    private fun fit() { val (gw, gh) = if (tool == Tool.CROP) cropFull() else clip.geo.size(clip.w, clip.h); pw = gw; ph = gh; val w = box.width; val h = box.height; if (w == 0 || h == 0) return; val k = min(w.toFloat() / pw, (if (wide || home == 0) h else home).toFloat() / ph); over.room(max(2, (pw * k).roundToInt()), max(2, (ph * k).roundToInt()), w, h); val (lw, lh) = over.size(); for (v in listOf<View>(tex, over)) if (v.layoutParams.width != lw || v.layoutParams.height != lh) v.layoutParams = FrameLayout.LayoutParams(lw, lh, Gravity.CENTER) }
     /** While cropping, the whole turned picture is shown. */
     private fun cropFull(): Pair<Int, Int> = if (clip.geo.turn % 180 != 0) clip.h to clip.w else clip.w to clip.h
 
