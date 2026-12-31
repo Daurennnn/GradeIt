@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.7
+
+- Fixed: the preview was squeezed while or after the handle above the controls was dragged
+
 ## 0.9.6
 
 - **⋮ → Open in full screen**: only the graded picture, with play for videos
