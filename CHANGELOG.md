@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.2
+
+- **Resize the controls**: drag the handle on their top edge. The scopes move with it, the picture keeps its size behind. Double tap the handle to set it back
+
 ## 0.9.1
 
 - **New icon**: a hue ring around joined nodes

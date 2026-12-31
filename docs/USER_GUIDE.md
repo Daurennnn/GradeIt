@@ -34,6 +34,7 @@ From top to bottom:
   - Tap the time for single frames, in and out points, repeating and keyframes.
 - **Scopes**: tap one to change, enlarge or remove it; **+** adds one, up to four.
 - **Nodes** (only with tools for a node): tap to select, hold for more, **+** to add.
+- **Handle** above the controls (phone upright): drag it up for more room, down for less; the scopes and timeline move with it, the picture stays behind. Double tap: back.
 - **Tools** of the open group. Tap ? for an explanation.
 - **Groups** at the bottom: on the left what changes **only the open node**: *Colour* (Wheels, Curves, Log, HDR, Warper, Mixer), *Select* (Masks, Tracking, Qualifier), *Effects* (LUT, Blur, Film & lens). On the right what belongs to **the whole clip**: *Nodes* (the tree), *Looks* (versions and looks), *Clip* (Input, Crop). Each group remembers its last tool.
 
