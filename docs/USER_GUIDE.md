@@ -43,7 +43,7 @@ Held sideways, the picture is on the left and the controls on the right.
 **Sliders**: drag; double tap = back to the start; hold = type a number; move your finger far above or below the line while dragging = ten times finer.
 **Wheels**: the ball tints, the dial below makes darker or brighter. Both move slowly and relative to your finger, so you don't have to hit the ball.
 
-**⋮ → Open in full screen** shows only the graded picture; tap to hide or show the buttons, ✕ or Back returns.
+**⋮ → Open in full screen** shows only the graded picture, with play and the time line for videos. The controls fade after 3 seconds (a paused video keeps them); a tap shows or hides them; ✕ or Back returns.
 
 **◧ Compare and view**: before | after with a movable line, before above after, another clip beside this one, false colour, clipping warning, scopes on or off.
 

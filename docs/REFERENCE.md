@@ -22,60 +22,63 @@ this file, improve the comment in the code instead. For the ideas behind it, rea
   - [`build()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L59): Builds the screen for the way the phone is held.
   - [`setFull(on: Boolean)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L91): Only the picture, on the whole screen: everything else and the system bars are hidden. A tap shows or hides the two buttons, Back returns.
   - [`systemBars(show: Boolean)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L110): Shows or hides the status and navigation bars; a swipe from the edge brings hidden ones back for a moment.
-  - [`playPause()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L115): Starts or stops the video; at the end it starts again from the In point.
-  - [`grip(sheet: View, home: Int): View`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L119): The handle on the top edge of the sheet: drag it to make the controls taller or lower (the picture stays as it is), double tap to set it back.
-  - [`tell()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L136): Shows loading only when it takes longer than a blink; errors at once, with the way back.
-  - [`kinds()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L138): The scopes that are shown, from the settings.
-  - [`fit()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L140): Gives the picture the largest area with the right shape.
-  - [`cropFull(): Pair<Int, Int>`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L142): While cropping, the whole turned picture is shown.
-  - [`wire()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L145): Connects gestures on the picture with what they do.
-  - [`look(): Look2`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L150): How the picture is shown now: view, comparison, magnified part.
-  - [`over0()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L152): The overlay, or null while the screen is being built.
-  - [`shownGeo(): Geo`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L154): While cropping, the whole picture is shown; otherwise the cropped one.
-  - [`sign()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L160): Says what is special about the picture that is shown, so nobody wonders about odd colours; a tap goes back to normal.
-  - [`plain()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L162): Back to the normal view, one thing at a time.
-  - [`push()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L164): Hands the present settings to the preview.
-  - [`addMark(x: Float, y: Float)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L173): A new point on the picture.
-  - [`marked()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L179): The points changed: show and keep them.
-  - [`showMarks()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L181): Gives the picture and the graphs the chosen points with their present colours.
-  - [`rows(): List<HorizontalScrollView>`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L191): Rows of buttons in the panel that can be scrolled sideways.
-  - [`endPick()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L194): Ends picking a colour.
-  - [`progress(t: String, stop: () -> Unit): Pair<android.app.Dialog, (Float) -> Unit>`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L206): Small window with progress and a stop button.
-  - [`track()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L209): The window's outline follows its track.
-  - [`fillNodes()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L214): Draws the row of nodes.
-  - [`sign(t: String)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L225): Small sign between two nodes of the row.
-  - [`choose(g: Grade, n: Node)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L227): Opens a node by the row.
-  - [`card(on: Boolean, col: Int = Theme.surface2)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L229): Background of a node in the row. Nodes always look the same, whatever the app style.
-  - [`chip(g: Grade, n: Node, open: Node)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L231): One node of the row.
-  - [`stack(g: Grade, m: Node, l: List<Node>, open: Node): View`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L233): Nodes side by side as a stack of cards: the open one on top, or how many there are. A tap spreads them out, holding shows them as a list.
-  - [`opened(g: Grade, m: Node, b: List<List<Node>>, open: Node)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L238): The same nodes spread out in a frame, branch by branch, with a button to stack them again.
-  - [`addNode(j: Join)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L242): Adds a node after the open one.
-  - [`putMatte(u: android.net.Uri)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L246): Puts a picture in as a matte and connects it with the open node.
-  - [`nodeMenu(v: View, i: Int)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L250): Menu of a node: on and off, copy, move, delete.
-  - [`tab(name: String, on: Boolean, f: () -> Unit)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L260): One word in the bar of tools; the open one is underlined.
-  - [`fillTabs()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L262): Draws the bar of groups at the bottom and, above the controls, the tools of the open group.
-  - [`state()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L279): Everything undo can bring back, as text.
-  - [`remember()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L281): Adds an undo step if something has changed.
-  - [`marks()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L283): Greys undo and redo when there is nothing to do.
-  - [`undo()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L285): One step back.
-  - [`redo()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L287): One step forward again.
-  - [`apply()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L289): Puts the state of the present undo step back.
-  - [`compareMenu(v: View)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L294): Menu for comparing and for the view aids.
-  - [`refMenu(v: View)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L298): Chooses the clip to compare with.
-  - [`showScopes(on: Boolean)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L302): Shows the scopes, or in their place a line that brings them back.
-  - [`setScopes(l: List<Scope>)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L304): Another set of scopes, remembered.
-  - [`addScope(v: View)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L306): Chooses a scope to add.
-  - [`scopeMenu(v: View, i: Int)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L308): Menu of a scope.
-  - [`more(v: View)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L311): The menu behind the three dots.
-  - [`matchMenu(v: View)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L315): List of clips whose colours can be taken over.
-  - [`match(b: android.graphics.Bitmap)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L317): Brings the colours of this clip near those of another one, in the node that is open.
-  - [`frameMenu(v: View)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L319): Menu of the time: single frames, in and out point, keyframes.
-  - [`keys(): List<Long>`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L321): Times of all keyframes of the open node.
-  - [`refreshKeys()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L323): Shows the keyframes in the time line.
-  - [`reopen()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L325): Opens the clip again, with or without its proxy.
-  - [`facts()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L332): Size, frame rate and kind of the clip in one line.
-  - [`tick()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L336): Shows the present moment.
-  - [`refreshSlides()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L338): Sliders with keyframes show the value of the new moment.
+  - [`timeLine()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L115): A time line of this clip that moves the video and sets the In and Out points.
+  - [`showControls(playing: Boolean = stage.playing)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L121): Shows the full screen controls. Like in video players they fade away after a few seconds, but stay while a video is paused.
+  - [`fullStrip(bar: FrameLayout)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L123): Play, time line and time along the lower edge.
+  - [`playPause()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L132): Starts or stops the video; at the end it starts again from the In point.
+  - [`grip(sheet: View, home: Int): View`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L136): The handle on the top edge of the sheet: drag it to make the controls taller or lower (the picture stays as it is), double tap to set it back.
+  - [`tell()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L153): Shows loading only when it takes longer than a blink; errors at once, with the way back.
+  - [`kinds()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L155): The scopes that are shown, from the settings.
+  - [`fit()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L157): Gives the picture the largest area with the right shape.
+  - [`cropFull(): Pair<Int, Int>`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L159): While cropping, the whole turned picture is shown.
+  - [`wire()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L162): Connects gestures on the picture with what they do.
+  - [`look(): Look2`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L167): How the picture is shown now: view, comparison, magnified part.
+  - [`over0()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L169): The overlay, or null while the screen is being built.
+  - [`shownGeo(): Geo`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L171): While cropping, the whole picture is shown; otherwise the cropped one.
+  - [`sign()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L177): Says what is special about the picture that is shown, so nobody wonders about odd colours; a tap goes back to normal.
+  - [`plain()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L179): Back to the normal view, one thing at a time.
+  - [`push()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L181): Hands the present settings to the preview.
+  - [`addMark(x: Float, y: Float)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L190): A new point on the picture.
+  - [`marked()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L196): The points changed: show and keep them.
+  - [`showMarks()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L198): Gives the picture and the graphs the chosen points with their present colours.
+  - [`rows(): List<HorizontalScrollView>`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L208): Rows of buttons in the panel that can be scrolled sideways.
+  - [`endPick()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L211): Ends picking a colour.
+  - [`progress(t: String, stop: () -> Unit): Pair<android.app.Dialog, (Float) -> Unit>`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L223): Small window with progress and a stop button.
+  - [`track()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L226): The window's outline follows its track.
+  - [`fillNodes()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L231): Draws the row of nodes.
+  - [`sign(t: String)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L242): Small sign between two nodes of the row.
+  - [`choose(g: Grade, n: Node)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L244): Opens a node by the row.
+  - [`card(on: Boolean, col: Int = Theme.surface2)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L246): Background of a node in the row. Nodes always look the same, whatever the app style.
+  - [`chip(g: Grade, n: Node, open: Node)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L248): One node of the row.
+  - [`stack(g: Grade, m: Node, l: List<Node>, open: Node): View`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L250): Nodes side by side as a stack of cards: the open one on top, or how many there are. A tap spreads them out, holding shows them as a list.
+  - [`opened(g: Grade, m: Node, b: List<List<Node>>, open: Node)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L255): The same nodes spread out in a frame, branch by branch, with a button to stack them again.
+  - [`addNode(j: Join)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L259): Adds a node after the open one.
+  - [`putMatte(u: android.net.Uri)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L263): Puts a picture in as a matte and connects it with the open node.
+  - [`nodeMenu(v: View, i: Int)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L267): Menu of a node: on and off, copy, move, delete.
+  - [`tab(name: String, on: Boolean, f: () -> Unit)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L277): One word in the bar of tools; the open one is underlined.
+  - [`fillTabs()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L279): Draws the bar of groups at the bottom and, above the controls, the tools of the open group.
+  - [`state()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L296): Everything undo can bring back, as text.
+  - [`remember()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L298): Adds an undo step if something has changed.
+  - [`marks()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L300): Greys undo and redo when there is nothing to do.
+  - [`undo()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L302): One step back.
+  - [`redo()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L304): One step forward again.
+  - [`apply()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L306): Puts the state of the present undo step back.
+  - [`compareMenu(v: View)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L311): Menu for comparing and for the view aids.
+  - [`refMenu(v: View)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L315): Chooses the clip to compare with.
+  - [`showScopes(on: Boolean)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L319): Shows the scopes, or in their place a line that brings them back.
+  - [`setScopes(l: List<Scope>)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L321): Another set of scopes, remembered.
+  - [`addScope(v: View)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L323): Chooses a scope to add.
+  - [`scopeMenu(v: View, i: Int)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L325): Menu of a scope.
+  - [`more(v: View)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L328): The menu behind the three dots.
+  - [`matchMenu(v: View)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L332): List of clips whose colours can be taken over.
+  - [`match(b: android.graphics.Bitmap)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L334): Brings the colours of this clip near those of another one, in the node that is open.
+  - [`frameMenu(v: View)`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L336): Menu of the time: single frames, in and out point, keyframes.
+  - [`keys(): List<Long>`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L338): Times of all keyframes of the open node.
+  - [`refreshKeys()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L340): Shows the keyframes in the time line.
+  - [`reopen()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L342): Opens the clip again, with or without its proxy.
+  - [`facts()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L349): Size, frame rate and kind of the clip in one line.
+  - [`tick()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L353): Shows the present moment.
+  - [`refreshSlides()`](../app/src/main/java/com/gradeit/screen/EditorActivity.kt#L355): Sliders with keyframes show the value of the new moment.
 
 ## Tools.kt
 

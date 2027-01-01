@@ -1,6 +1,6 @@
 # Limitations, and what to work on next
 
-An honest list. If you want to help, start here. **State: version 0.9.7.**
+An honest list. If you want to help, start here. **State: version 0.9.8.**
 
 Difficulty: 🟢 a good first task · 🟡 needs some time · 🔴 hard · ⛔ can't be solved by an app
 

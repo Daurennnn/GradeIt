@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.8
+
+- Full screen has the time line strip. The controls fade after 3 seconds while a video plays and stay while it is paused; a tap shows or hides them
+
 ## 0.9.7
 
 - Fixed: the preview was squeezed while or after the handle above the controls was dragged
