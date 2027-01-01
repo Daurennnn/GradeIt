@@ -69,7 +69,7 @@ class EditorActivity : Activity(), Stage.Listener, Desk {
         val hPic = min(resources.displayMetrics.heightPixels * .4f, resources.displayMetrics.widthPixels * min(1f, ph.toFloat() / pw).coerceAtLeast(.5625f)).toInt(); if (wide) left.addView(box, LinearLayout.LayoutParams(-1, 0, 1f)) else sheet.addView(grip(sheet, hPic), LinearLayout.LayoutParams(-1, dp(20f).toInt()))
         // Time line
         time = null; if (clip.video) { val l = FrameLayout(this); val dark = { left: Boolean -> android.graphics.drawable.GradientDrawable(if (left) android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT else android.graphics.drawable.GradientDrawable.Orientation.RIGHT_LEFT, intArrayOf(0xFF000000.toInt(), 0xE0000000.toInt(), 0)) }
-            time = TimeLine(this).apply { us = clip.us; inUs = clip.inUs; outUs = clip.outUs; fps = clip.fps; val pr = if (prefs.useProxy) Proxy.uri(this@EditorActivity, clip) else null; source(pr ?: clip.uri, clip.w, clip.h); onGrab = { if (stage.playing) stage.play(false) }; onSeek = { posMs = it; stage.seek(it); tick(); refreshKeys() }; onTrim = { clip.inUs = inUs; clip.outUs = outUs; Library.save(this@EditorActivity) } }; l.addView(time, FrameLayout.LayoutParams(-1, -1))
+            time = timeLine(); l.addView(time, FrameLayout.LayoutParams(-1, -1))
             playBtn = txt("▶", 15f) { playPause() }.apply { contentDescription = "Play or pause"; background = dark(true); foreground = Skin(context, Variant.ICON) }; l.addView(playBtn, FrameLayout.LayoutParams(dp(48f).toInt(), -1, Gravity.START))
             clock = txt("0:00", 11f) { v -> frameMenu(v) }.apply { fontFeatureSettings = "tnum"; background = dark(false); foreground = Skin(context, Variant.ICON) }; l.addView(clock, FrameLayout.LayoutParams(dp(64f).toInt(), -1, Gravity.END)); left.addView(l, LinearLayout.LayoutParams(-1, dp(48f).toInt())) }
         // Scopes
@@ -96,11 +96,11 @@ class EditorActivity : Activity(), Stage.Listener, Desk {
             boxHeight = box.layoutParams.height; box.layoutParams = box.layoutParams.apply { height = -1 }; root.fitsSystemWindows = false; root.setPadding(0, 0, 0, 0)
             val bar = FrameLayout(this); fun button(t: String, what: String, g: Int, f: () -> Unit) = txt(t, 18f) { f() }.apply { contentDescription = what; minWidth = dp(52f).toInt(); minHeight = dp(52f).toInt(); background = android.graphics.drawable.GradientDrawable().apply { setColor(0x90101010.toInt()); cornerRadius = Theme.r(dp(14f)) }; bar.addView(this, FrameLayout.LayoutParams(-2, -2, g).apply { val m = dp(24f).toInt(); setMargins(m, m + dp(16f).toInt(), m, m) }) }
             button("✕", "Leave full screen", Gravity.TOP or Gravity.START) { setFull(false) }
-            if (clip.video) fullPlay = button(if (stage.playing) "❚❚" else "▶", "Play or pause", Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL) { playPause() }
-            box.addView(bar, FrameLayout.LayoutParams(-1, -1)); fullBar = bar
+            if (clip.video) fullStrip(bar)
+            box.addView(bar, FrameLayout.LayoutParams(-1, -1)); fullBar = bar; showControls()
             if (over.mode != Overlay.Mode.SPLIT) over.mode = Overlay.Mode.VIEW; over.win = null; over.marks = emptyList()
         } else {
-            fullBar?.let { box.removeView(it) }; fullBar = null; fullPlay = null
+            fullBar?.let { box.removeView(it) }; fullBar = null; fullPlay = null; fullTime = null; fullClock = null
             hidden.forEach { it.first.visibility = it.second }; hidden.clear(); box.layoutParams = box.layoutParams.apply { height = boxHeight }; root.fitsSystemWindows = true; root.requestApplyInsets()
             again(); marks()
         }
@@ -111,8 +111,25 @@ class EditorActivity : Activity(), Stage.Listener, Desk {
         if (android.os.Build.VERSION.SDK_INT >= 30) window.insetsController?.let { c -> val all = android.view.WindowInsets.Type.systemBars(); if (show) c.show(all) else { c.systemBarsBehavior = android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE; c.hide(all) } }
         else window.decorView.systemUiVisibility = if (show) 0 else View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
     }
+    /** A time line of this clip that moves the video and sets the In and Out points. */
+    private fun timeLine() = TimeLine(this).apply { us = clip.us; inUs = clip.inUs; outUs = clip.outUs; fps = clip.fps; val pr = if (prefs.useProxy) Proxy.uri(this@EditorActivity, clip) else null; source(pr ?: clip.uri, clip.w, clip.h); keys = this@EditorActivity.keys(); ms = posMs
+        onGrab = { if (stage.playing) stage.play(false) }; onSeek = { posMs = it; stage.seek(it); tick(); refreshKeys() }; onTrim = { clip.inUs = inUs; clip.outUs = outUs; time?.let { t -> t.inUs = inUs; t.outUs = outUs; t.invalidate() }; Library.save(this@EditorActivity) } }
+
+    private var fullTime: TimeLine? = null; private var fullClock: TextView? = null
+    private val hideControls = Runnable { if (!clip.video || stage.playing) fullBar?.let { b -> b.animate().alpha(0f).setDuration(250).withEndAction { b.visibility = View.GONE }.start() } }
+    /** Shows the full screen controls. Like in video players they fade away after a few seconds, but stay while a video is paused. */
+    private fun showControls(playing: Boolean = stage.playing) { val b = fullBar ?: return; b.animate().withEndAction(null).cancel(); b.alpha = 1f; b.visibility = View.VISIBLE; b.removeCallbacks(hideControls); if (!clip.video || playing) b.postDelayed(hideControls, 3000) }
+    /** Play, time line and time along the lower edge. */
+    private fun fullStrip(bar: FrameLayout) {
+        val row = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(dp(8f).toInt(), dp(6f).toInt(), dp(8f).toInt(), dp(6f).toInt()); background = android.graphics.drawable.GradientDrawable().apply { setColor(0xB0000000.toInt()); cornerRadius = Theme.r(dp(14f)) }; isClickable = true }
+        fullPlay = txt(if (stage.playing) "❚❚" else "▶", 18f) { playPause() }.apply { contentDescription = "Play or pause"; gravity = Gravity.CENTER }; row.addView(fullPlay, LinearLayout.LayoutParams(dp(48f).toInt(), dp(48f).toInt()))
+        fullTime = timeLine(); row.addView(fullTime, LinearLayout.LayoutParams(0, dp(56f).toInt(), 1f))
+        fullClock = txt("", 12f).apply { gravity = Gravity.CENTER; minWidth = dp(56f).toInt() }; row.addView(fullClock, LinearLayout.LayoutParams(-2, -2))
+        bar.addView(row, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM).apply { val m = dp(12f).toInt(); setMargins(m, 0, m, dp(28f).toInt()) }); tick()
+    }
+
     /** Starts or stops the video; at the end it starts again from the In point. */
-    private fun playPause() { if (!stage.playing && posMs * 1000 >= clip.end - 60_000) stage.seek(clip.inUs / 1000); stage.play(!stage.playing); val t = if (!stage.playing) "❚❚" else "▶"; playBtn?.text = t; fullPlay?.text = t }
+    private fun playPause() { if (!stage.playing && posMs * 1000 >= clip.end - 60_000) stage.seek(clip.inUs / 1000); val start = !stage.playing; stage.play(start); val t = if (start) "❚❚" else "▶"; playBtn?.text = t; fullPlay?.text = t; if (full) showControls(start) }
     /** Height the picture is fitted to when the phone is upright; its size stays when the sheet moves. */
     private var home = 0
     /** The handle on the top edge of the sheet: drag it to make the controls taller or lower (the picture stays as it is), double tap to set it back. */
@@ -143,7 +160,7 @@ class EditorActivity : Activity(), Stage.Listener, Desk {
 
     /** Connects gestures on the picture with what they do. */
     private fun wire() { over.onView = { fit(); push() }; over.onHold = { on -> hold = on; push() }; over.onDone = { done() }; over.onWin = { touch(); if (tool == Tool.CROP) Unit }; over.onSplit = { push() }
-        over.onMark = { x, y -> if (full) fullBar?.let { it.visibility = if (it.visibility == View.VISIBLE) View.GONE else View.VISIBLE } else addMark(x, y) }; over.onUnmark = { i -> if (i in clip.marks.indices) { clip.marks.removeAt(i); marked() } }
+        over.onMark = { x, y -> if (full) fullBar?.let { b -> if (b.visibility == View.VISIBLE) { b.removeCallbacks(hideControls); b.visibility = View.GONE } else showControls() } else addMark(x, y) }; over.onUnmark = { i -> if (i in clip.marks.indices) { clip.marks.removeAt(i); marked() } }
         over.onPick = { x, y, end -> stage.pick(x, y, index) { rgb -> if (end) { val f = picking; endPick(); f?.invoke(rgb, x, y) } } } }
     private var hold = false
     /** How the picture is shown now: view, comparison, magnified part. */
@@ -331,9 +348,9 @@ class EditorActivity : Activity(), Stage.Listener, Desk {
     /** Size, frame rate and kind of the clip in one line. */
     private fun facts() = "${clip.w} × ${clip.h}" + (if (clip.video) String.format(Locale.US, " · %.4g fps", clip.fps) + (if (clip.tenBit) " · 10 bit" else "") else if (clip.raw) " · RAW" else "") + (if (clip.video && prefs.useProxy && Proxy.uri(this, clip) != null) " · proxy" else "")
     private var ran = false
-    override fun onTime(ms: Long, playing: Boolean) { if (!playing && ran && prefs.loop && ms == clip.us / 1000) { stage.seek(clip.inUs / 1000); stage.play(true); return }; ran = playing; posMs = ms; time?.ms = ms; playBtn?.text = if (playing) "❚❚" else "▶"; fullPlay?.text = playBtn?.text; tick(); if (over.win?.track?.isNotEmpty() == true) track(); if (!playing) refreshSlides() else if (clip.outUs > 0 && ms * 1000 >= clip.outUs) { if (prefs.loop) stage.seek(clip.inUs / 1000) else stage.play(false) } }
+    override fun onTime(ms: Long, playing: Boolean) { if (!playing && ran && prefs.loop && ms == clip.us / 1000) { stage.seek(clip.inUs / 1000); stage.play(true); return }; if (full && ran && !playing) showControls(false); ran = playing; posMs = ms; fullTime?.ms = ms; time?.ms = ms; playBtn?.text = if (playing) "❚❚" else "▶"; fullPlay?.text = playBtn?.text; tick(); if (over.win?.track?.isNotEmpty() == true) track(); if (!playing) refreshSlides() else if (clip.outUs > 0 && ms * 1000 >= clip.outUs) { if (prefs.loop) stage.seek(clip.inUs / 1000) else stage.play(false) } }
     /** Shows the present moment. */
-    private fun tick() { time?.ms = posMs; val s = posMs / 1000; clock?.text = String.format(Locale.US, "%d:%02d.%02d", s / 60, s % 60, (posMs % 1000 * clip.fps / 1000).toInt()) }
+    private fun tick() { time?.ms = posMs; fullTime?.ms = posMs; val s = posMs / 1000; clock?.text = String.format(Locale.US, "%d:%02d.%02d", s / 60, s % 60, (posMs % 1000 * clip.fps / 1000).toInt()); fullClock?.text = clock?.text }
     /** Sliders with keyframes show the value of the new moment. */
     private fun refreshSlides() { if (node.keys.isNotEmpty()) { fun all(v: View) { if (v is Slide || v is Wheel) v.invalidate() else if (v is android.view.ViewGroup) for (i in 0 until v.childCount) all(v.getChildAt(i)) }; all(body) } }
     override fun onError(msg: String, lost: Boolean) { if (lost) { failed = msg; tell() } else { info.text = msg; pill(msg, true) } }
